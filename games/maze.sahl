@@ -1,0 +1,35 @@
+-- المتاهة — حيطان تسدّ الطريق، وعملتين مستخبيين ورا الحيطة.
+-- ملف لعبة EasyLang. افتحه في المحرر أو العبه من الرئيسية.
+
+world "المتاهة"
+sky #0f172a
+ground 30 #1f2a3d
+speed 8
+jump 9
+goal 2
+
+part wall "w1" at 0 1.5 4 size 10 3 0.6 color navy
+part wall "w2" at -5 1.5 9 size 0.6 3 10 color navy
+part wall "w3" at 5 1.5 9 size 0.6 3 10 color navy
+part wall "w4" at 0 1.5 14 size 10 3 0.6 color navy
+
+part coin "c1" at 0 1 11
+part coin "c2" at 2.5 1 12.5
+
+when start do
+  say "لف ورا الحيطة"
+end
+
+when player touches "c1" do
+  score + 1
+  remove "c1"
+end
+
+when player touches "c2" do
+  score + 1
+  remove "c2"
+end
+
+every 8 seconds do
+  say "لسه فاضل!"
+end

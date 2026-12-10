@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>play mode preview</title>
+<base href="../">
+<link rel="stylesheet" href="css/app.css">
+<style>.modal,.view.active{animation:none !important}</style></head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">LB</span>
+    <div class="brand-txt"><b>Lazem-blox</b><small>ألعاب حلال بلغة <span class="mono">Sahl</span></small></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="home" class="active">الرئيسية</button>
+    <button data-view="create">المحرر</button>
+    <button data-view="learn">اللغة</button>
+    <button data-view="rules">القواعد</button>
+  </nav>
+  <div class="net">
+    <span id="netBadge" class="badge off">أوفلاين</span>
+    <button id="settingsBtn" class="btn ghost small icon-btn" title="التحكم">⚙</button>
+    <input id="playerName" class="name-input" maxlength="14" placeholder="اسمك" value="لاعب">
+    <button id="roomBtn" class="btn ghost small">غرفة</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-home" class="view active">
+    <div id="featureCard" class="feature"></div>
+    <div class="shelf">
+      <div class="shelf-head"><h2>ألعاب جاهزة</h2><div class="chips" id="chips"></div></div>
+      <div id="gameGrid" class="grid"></div>
+    </div>
+    <div class="shelf">
+      <div class="shelf-head">
+        <h2>ألعاب من اللاعبين</h2>
+        <div class="shelf-tools">
+          <span class="shelf-sub">منشورة من ناس زيك · العب بس، الكود مش ظاهر</span>
+          <button id="refreshCommunity" class="btn ghost tiny">↻ تحديث</button>
+        </div>
+      </div>
+      <div id="communityGrid" class="grid"></div>
+      <div id="communityNote" class="shelf-note"></div>
+    </div>
+    <div class="shelf">
+      <div class="shelf-head"><h2>ألعابي</h2><span class="shelf-sub">بتتحفظ في المتصفح</span></div>
+      <div id="myGrid" class="grid"></div>
+    </div>
+  </section>
+
+  <section id="view-create" class="view">
+    <div class="editor-pane">
+      <div class="pane-head">
+        <span id="gameTitle" class="pane-title">لعبة جديدة</span>
+        <div class="pane-actions">
+          <select id="exampleSelect" class="select"></select>
+          <button id="runBtn" class="btn primary small">▶ تشغيل</button>
+          <button id="stopBtn" class="btn ghost small">■ وقف</button>
+          <button id="saveBtn" class="btn ghost small">حفظ</button>
+          <button id="publishBtn" class="btn primary small">نشر</button>
+          <button id="exportBtn" class="btn ghost small">تصدير</button>
+          <button id="importBtn" class="btn ghost small">استيراد</button>
+          <input type="file" id="importFile" hidden>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <pre id="gutter" class="gutter">1</pre>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+      <div class="pane-foot"><span id="lineInfo" class="mono">سطر 1</span><span class="spacer"></span></div>
+    </div>
+    <div class="stage-pane">
+      <div id="playBar" class="play-bar hidden">
+        <b id="playTitle">لعبة</b>
+        <span id="playAuthor" class="play-sub"></span>
+        <span class="spacer"></span>
+        <span id="playPlays" class="play-plays"></span>
+        <button id="playExit" class="btn ghost tiny">خروج من اللعبة</button>
+      </div>
+      <div class="stage-head">
+        <span id="hudScore" class="hud-chip">النقاط 0 / 0</span>
+        <span id="hudMode" class="hud-chip">أوفلاين</span>
+        <span class="spacer"></span>
+        <button id="restartBtn" class="btn ghost tiny">↻ من جديد</button>
+        <button id="fullBtn" class="btn ghost tiny">⛶</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+        <div id="stageEmpty" class="stage-empty"><b>اضغط تشغيل</b><span>اللعبة هتشتغل هنا</span></div>
+        <div id="toast" class="toast"></div>
+        <div id="chatBox" class="chat hidden"><div id="chatLog" class="chat-log"></div>
+          <input id="chatInput" class="chat-input" maxlength="120" placeholder="رسالة"></div>
+      </div>
+      <div id="console" class="console"></div>
+    </div>
+  </section>
+
+  <section id="view-learn" class="view"><h1>اللغة</h1><div id="refTable"></div></section>
+  <section id="view-rules" class="view"><h1>القواعد</h1></section>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="modalTitle">عنوان</h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions"><button class="btn primary" id="modalClose">تمام</button></div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/safety.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/interp.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/pack.js"></script>
+<script src="net/firebase-config.js"></script>
+<script src="js/net.js"></script>
+<script src="js/examples.js"></script>
+<script>
+/* Local preview of the published-games UI: replaces the Firestore store with an
+   in-page fake so the play-only view and the community shelf can be screenshotted
+   without touching a real project. */
+(function () {
+  var demo = [
+    { id: 'demo1', title: 'جمع العملات', author: 'حازم', tag: 'جمع', plays: 42 },
+    { id: 'demo2', title: 'منصات صعبة', author: 'سيف', tag: 'باركور', plays: 17 },
+    { id: 'demo3', title: 'متاهة الليل', author: 'مريم', tag: 'متاهة', plays: 9 },
+    { id: 'demo4', title: 'دوس بسرعة', author: 'علي', tag: 'دوس', plays: 5 }
+  ];
+  demo.forEach(function (g) {
+    g.ts = Date.now() - Math.random() * 1e7;
+    g.pack = LZ.Pack.pack(LZ.Examples[0].code, g.id);
+  });
+  LZ.Store = {
+    available: function () { return true; },
+    publish: function (g, cb) { cb(null, { id: 'demo1' }); },
+    list: function (cb) { setTimeout(function () { cb(null, demo); }, 40); },
+    get: function (id, cb) {
+      var g = demo.filter(function (x) { return x.id === id; })[0] || demo[0];
+      setTimeout(function () { cb(null, g); }, 40);
+    },
+    addPlay: function () {},
+    codeOf: function (doc) { return LZ.Pack.unpack(doc.pack, doc.id); }
+  };
+})();
+</script>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  var q = location.search;
+  if (q.indexOf('play=1') >= 0) LZApp.play('demo1');
+  else if (q.indexOf('publish=1') >= 0) LZApp.publish();
+  else if (q.indexOf('shelf=1') >= 0) LZApp.community();
+})();
+</script>
+</body>
+</html>

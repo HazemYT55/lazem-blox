@@ -1,0 +1,21 @@
+world "دوس 10"
+sky #1b2450
+ground 30 #25304a
+start 0 0 7
+goal 10
+
+part ball "b1" at 0 2 0 color gold spin
+
+when start do
+  say "دوس على الكورة 10 مرات"
+end
+
+when player clicks do
+  score + 1
+  say "بووم!"
+  color "b1" red
+end
+
+every 2 seconds do
+  color "b1" gold
+end

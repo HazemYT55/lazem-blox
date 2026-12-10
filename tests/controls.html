@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>controls check</title>
+<style>html,body{margin:0;background:#111;color:#eee;font:13px monospace}
+canvas{display:block;width:800px;height:600px}</style></head>
+<body>
+<canvas id="stage"></canvas>
+<pre id="out">running</pre>
+<script src="../three.min.js"></script>
+<script src="../js/settings.js"></script>
+<script src="../js/safety.js"></script>
+<script src="../js/lang.js"></script>
+<script src="../js/interp.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/examples.js"></script>
+<script>
+/* Verifies A = left on screen, D = right on screen, in every camera mode and at every
+   camera rotation, including an Arabic keyboard layout (e.key is not latin) and the swap setting. */
+var out = document.getElementById('out');
+var lines = [], pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; lines.push('PASS ' + name); }
+  else { fail++; lines.push('FAIL ' + name + (extra ? ' :: ' + extra : '')); }
+}
+
+var canvas = document.getElementById('stage');
+var engine = LZ.Engine.create(canvas);
+var ast = LZ.Lang.parse('world "t"\nground 40 green\ncamera follow\nspeed 6\npart coin "c1" at 6 1 0');
+LZ.Interp.create(engine).run(ast);
+engine.resize();
+
+function cameraRight() {
+  engine.camera.updateMatrixWorld(true);
+  return new THREE.Vector3().setFromMatrixColumn(engine.camera.matrixWorld, 0).normalize();
+}
+function reset(yaw) {
+  engine.yaw = yaw;
+  engine.player.pos.set(0, 0, 0);
+  engine.player.vel.set(0, 0, 0);
+  for (var i = 0; i < 90; i++) engine._update(0.016); // let the camera settle
+}
+function press(key, code) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: key, code: code, bubbles: true }));
+}
+function release(key, code) {
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: key, code: code, bubbles: true }));
+}
+/* returns how far the player moved along the camera's screen-right axis, in world units */
+function step(key, code, yaw, mode) {
+  if (mode) engine.state.cameraMode = mode;
+  reset(yaw);
+  press(key, code);
+  for (var i = 0; i < 20; i++) engine._update(0.016);
+  release(key, code);
+  var moved = engine.player.pos.clone();
+  var right = cameraRight();
+  engine.player.pos.set(0, 0, 0);
+  engine.player.vel.set(0, 0, 0);
+  return { right: moved.dot(right), moved: moved };
+}
+
+var yaws = [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2, -Math.PI / 4];
+yaws.forEach(function (yaw) {
+  var d = step('d', 'KeyD', yaw).right;
+  ok('D moves right at yaw ' + (yaw * 180 / Math.PI).toFixed(0), d > 0.5, 'screen dx=' + d.toFixed(2));
+  var a = step('a', 'KeyA', yaw).right;
+  ok('A moves left at yaw ' + (yaw * 180 / Math.PI).toFixed(0), a < -0.5, 'screen dx=' + a.toFixed(2));
+});
+
+['follow', 'top', 'fixed'].forEach(function (mode) {
+  var d = step('d', 'KeyD', 0, mode).right;
+  var a = step('a', 'KeyA', 0, mode).right;
+  ok('D right / A left in camera ' + mode, d > 0.5 && a < -0.5, 'd=' + d.toFixed(2) + ' a=' + a.toFixed(2));
+});
+
+/* arrow keys */
+var rd = step('ArrowRight', 'ArrowRight', Math.PI / 3).right;
+var la = step('ArrowLeft', 'ArrowLeft', Math.PI / 3).right;
+ok('ArrowRight = right, ArrowLeft = left', rd > 0.5 && la < -0.5, 'r=' + rd.toFixed(2) + ' l=' + la.toFixed(2));
+
+/* Arabic keyboard layout: the physical A key reports a non-latin e.key */
+var ar = step('ش', 'KeyA', 0).right;
+ok('physical A key on an Arabic layout moves left', ar < -0.5, 'dx=' + ar.toFixed(2));
+var ar2 = step('ي', 'KeyD', 0).right;
+ok('physical D key on an Arabic layout moves right', ar2 > 0.5, 'dx=' + ar2.toFixed(2));
+
+/* the swap setting */
+LZ.Settings.set('swapAD', true);
+var sw = step('d', 'KeyD', 0).right;
+LZ.Settings.set('swapAD', false);
+ok('swap setting flips D to the left', sw < -0.5, 'dx=' + sw.toFixed(2));
+
+/* every built-in game, in whatever camera mode it sets itself */
+LZ.Examples.forEach(function (ex) {
+  engine.stop();
+  engine.clearWorld();
+  LZ.Interp.create(engine).run(LZ.Lang.parse(ex.code));
+  var mode = engine.state.cameraMode;
+  var d = step('d', 'KeyD', 0).right;
+  var a = step('a', 'KeyA', 0).right;
+  ok('game ' + ex.id + ' (' + mode + '): D right, A left', d > 0.5 && a < -0.5,
+     'd=' + d.toFixed(2) + ' a=' + a.toFixed(2));
+});
+
+/* W still moves away from the camera (into the screen) at every yaw */
+[0, Math.PI / 2, Math.PI].forEach(function (yaw) {
+  engine.state.cameraMode = 'follow';
+  var res = step('w', 'KeyW', yaw);
+  engine.camera.updateMatrixWorld(true);
+  var back = new THREE.Vector3().setFromMatrixColumn(engine.camera.matrixWorld, 2).normalize();
+  var into = res.moved.dot(back);
+  ok('W moves into the screen at yaw ' + (yaw * 180 / Math.PI).toFixed(0), into < -0.5, 'dot=' + into.toFixed(2));
+});
+
+out.textContent = 'RESULT ' + pass + ' pass / ' + fail + ' fail\n' + lines.join('\n');
+document.title = 'DONE ' + pass + '/' + (pass + fail);
+</script>
+</body>
+</html>

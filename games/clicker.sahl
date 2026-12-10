@@ -1,0 +1,26 @@
+-- دوس على الكورة — كل دوسة تزوّد نقطة وتغيّر لون الكورة. فيه عداد كل ثانيتين.
+-- ملف لعبة EasyLang. افتحه في المحرر أو العبه من الرئيسية.
+
+world "دوس على الكورة"
+sky #1b2450
+ground 30 #25304a
+start 0 0 7
+goal 10
+
+part ball "b1" at 0 2 0 color gold spin
+part box "box1" at 5 1 0 size 2 2 2 color purple
+part box "box2" at -5 1 0 size 2 2 2 color teal
+
+when start do
+  say "دوس 10 دوسات"
+end
+
+when player clicks do
+  score + 1
+  say "بووم!"
+  color "b1" red
+end
+
+every 2 seconds do
+  color "b1" gold
+end

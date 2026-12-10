@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lazem-blox — اصنع لعبتك</title>
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">LB</span>
+    <div class="brand-txt">
+      <b>Lazem-blox</b>
+      <small>ألعاب حلال بلغة <span class="mono">Sahl</span></small>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="home" class="active">الرئيسية</button>
+    <button data-view="create">المحرر</button>
+    <button data-view="learn">اللغة</button>
+    <button data-view="rules">القواعد</button>
+  </nav>
+
+  <div class="net">
+    <span id="netBadge" class="badge off">أوفلاين</span>
+    <input id="playerName" class="name-input" maxlength="14" placeholder="اسمك" value="لاعب">
+    <button id="roomBtn" class="btn ghost small">غرفة</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div>
+        <h1>اصنع لعبتك، والعبها مع أصحابك</h1>
+        <p>منصة ألعاب زي روبلوكس، بس <b>حلال</b>: من غير موسيقى، من غير صور ناس، من غير فلوس ولا صناديق حظ.
+        الألعاب بتتكتب بلغة <b>Sahl</b> — أبسط من Lua.</p>
+        <div class="hero-actions">
+          <button class="btn primary" data-goto="create">ابدأ لعبة جديدة</button>
+          <button class="btn ghost" data-goto="learn">اتعلم اللغة في 5 دقايق</button>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="hc-title">كود لعبة كاملة</div>
+<pre class="mini-code">world "اقفز واجمع"
+ground 40 green
+part coin "c1" at 3 1 2
+part coin "c2" at -4 1 -3
+goal 2
+
+when player touches "c1" do
+  score + 1
+  remove "c1"
+end</pre>
+      </div>
+    </div>
+
+    <h2 class="sec-title">ألعاب جاهزة</h2>
+    <div id="gameGrid" class="grid"></div>
+
+    <h2 class="sec-title">ألعابي</h2>
+    <div id="myGrid" class="grid"></div>
+  </section>
+
+  <!-- ============ CREATE ============ -->
+  <section id="view-create" class="view">
+    <div class="editor-pane">
+      <div class="pane-head">
+        <span id="gameTitle" class="pane-title">لعبة جديدة</span>
+        <div class="pane-actions">
+          <select id="exampleSelect" class="select" title="أمثلة"></select>
+          <button id="runBtn" class="btn primary small">▶ تشغيل</button>
+          <button id="stopBtn" class="btn ghost small">■ وقف</button>
+          <button id="saveBtn" class="btn ghost small">حفظ</button>
+          <button id="exportBtn" class="btn ghost small">تصدير</button>
+          <button id="importBtn" class="btn ghost small">استيراد</button>
+          <input type="file" id="importFile" accept=".sahl,.json,.txt" hidden>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <div class="pane-foot">
+        <span id="lineInfo" class="mono">سطر 1</span>
+        <span class="spacer"></span>
+        <span class="mono hint">Ctrl+Enter = تشغيل</span>
+      </div>
+    </div>
+
+    <div class="stage-pane">
+      <div class="stage-head">
+        <span id="hudScore" class="hud-chip">النقاط 0 / 0</span>
+        <span id="hudMode" class="hud-chip">أوفلاين</span>
+        <span class="spacer"></span>
+        <button id="restartBtn" class="btn ghost tiny">↻ من جديد</button>
+        <button id="fullBtn" class="btn ghost tiny">⛶</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+        <div id="stageEmpty" class="stage-empty">
+          <b>اضغط تشغيل</b>
+          <span>اللعبة هتشتغل هنا في 3D</span>
+        </div>
+        <div id="toast" class="toast"></div>
+        <div id="chatBox" class="chat hidden">
+          <div id="chatLog" class="chat-log"></div>
+          <input id="chatInput" class="chat-input" maxlength="120" placeholder="اكتب رسالة (مفلترة)">
+        </div>
+      </div>
+      <div id="console" class="console">
+        <div class="console-line ok">جاهز. اكتب كودك واضغط تشغيل.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section id="view-learn" class="view">
+    <h1>لغة Sahl — كل الأوامر</h1>
+    <p class="lead">كل سطر أمر واحد. عربي أو إنجليزي، نفس الحاجة. التعليق يبدأ بـ <code>--</code>.</p>
+    <div id="refTable"></div>
+  </section>
+
+  <!-- ============ RULES ============ -->
+  <section id="view-rules" class="view">
+    <h1>قواعد الحلال في Lazem-blox</h1>
+    <p class="lead">المنصة دي مبنيّة حلال من الأساس، مش بس بالكلام: فيه حاجات <b>مش موجودة</b> أصلاً في المحرك فمش ممكن حد يستخدمها.</p>
+    <div class="rules-grid">
+      <div class="rule-card ok"><h3>موجود</h3>
+        <ul>
+          <li>مكعبات وكور ومنصات وألوان</li>
+          <li>لعب جماعي في غرفة</li>
+          <li>ألعاب من صنعك</li>
+        </ul>
+      </div>
+      <div class="rule-card no"><h3>مش موجود أصلاً</h3>
+        <ul>
+          <li>رفع صور أو فيديو أو صوت</li>
+          <li>موسيقى (المحرك مالوش صوت خالص)</li>
+          <li>فلوس، متجر، صناديق حظ، إعلانات</li>
+          <li>شخصيات بوشوش أو ملابس عريانة</li>
+        </ul>
+      </div>
+      <div class="rule-card no"><h3>ممنوع في الكود والأسماء</h3>
+        <ul>
+          <li>شتيمة أو كلام وسخ (فلتر عربي وإنجليزي)</li>
+          <li>أرقام تليفونات وإيميلات في الشات</li>
+          <li>عنف دموي، سحر، رومانسية، قمار</li>
+        </ul>
+      </div>
+      <div class="rule-card warn"><h3>باقي على المرحلة 2</h3>
+        <ul>
+          <li>فلتر الشات على السيرفر (دلوقتي في المتصفح)</li>
+          <li>زر إبلاغ حقيقي + مراجعة</li>
+          <li>قفل الغرف برقم سري</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="modalTitle">عنوان</h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions"><button class="btn primary" id="modalClose">تمام</button></div>
+  </div>
+</div>
+
+<script src="../three.min.js"></script>
+<script src="../js/safety.js"></script>
+<script src="../js/lang.js"></script>
+<script src="../js/interp.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../net/firebase-config.js"></script>
+<script src="../js/net.js"></script>
+<script src="../js/examples.js"></script>
+<script src="../js/app.js"></script>
+<script>
+setTimeout(function(){
+  document.querySelector('[data-view="create"]').click();
+  window.LZApp.run();
+  var e = window.LZApp.engine();
+  e.player.pos.set(1.6,0,1.2); e.yaw = 0.5; e._update(0.016); e._renderOnce();
+}, 400);
+</script>
+</body>
+</html>

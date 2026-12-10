@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lazem-world": {
+      "command": "python",
+      "args": ["ai/mcp_server.py"],
+      "description": "Lazem Blox game language: read, validate, simulate and score EasyLang (Sahl) games."
+    }
+  }
+}

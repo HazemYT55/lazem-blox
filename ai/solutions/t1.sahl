@@ -1,0 +1,31 @@
+world "اجمع 3"
+sky #87ceeb
+ground 40 green
+speed 7
+jump 10
+goal 3
+
+part coin "c1" at 4 1 0
+part coin "c2" at -4 1 3
+part coin "c3" at 0 1 -5
+part tree "t1" at 8 0 8
+
+when start do
+  say "اجمع التلاتة"
+end
+
+when player touches "c1" do
+  score + 1
+  remove "c1"
+end
+
+when player touches "c2" do
+  score + 1
+  remove "c2"
+end
+
+when player touches "c3" do
+  score + 1
+  remove "c3"
+  say "خلصت!"
+end

@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Lazem-blox — safer rules for when Anonymous Auth is on (no email, no password: players just
+// pick a name, the app signs in a silent guest account). Use these instead of firestore.rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /rooms/{room}/players/{player} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+                            && request.resource.data.keys().hasOnly(['name', 'color', 'pos', 'score', 'ts'])
+                            && request.resource.data.name is string
+                            && request.resource.data.name.size() <= 14
+                            && request.resource.data.pos is list
+                            && request.resource.data.pos.size() == 3;
+      allow delete: if request.auth != null;
+    }
+
+    match /rooms/{room}/chat/{message} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['id', 'name', 'text', 'ts'])
+                    && request.resource.data.text is string
+                    && request.resource.data.text.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    /* published games: players read the scrambled pack and play it, nobody sees readable code.
+       Only the play counter may ever change, so nobody can swap the code under a title. */
+    match /published/{game} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['title', 'author', 'tag', 'thumb', 'pack', 'len', 'plays', 'ts'])
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 40
+                    && request.resource.data.author is string && request.resource.data.author.size() <= 14
+                    && request.resource.data.tag is string && request.resource.data.tag.size() <= 12
+                    && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 20
+                    && request.resource.data.pack is string && request.resource.data.pack.size() <= 40000
+                    && request.resource.data.len is int && request.resource.data.len <= 20000
+                    && request.resource.data.plays == 0;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
+                    && request.resource.data.plays is int
+                    && request.resource.data.plays == resource.data.plays + 1;
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

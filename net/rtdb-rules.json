@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        "players": {
+          "$player": {
+            ".read": true,
+            ".write": true,
+            ".validate": "newData.hasChildren(['name', 'pos']) && newData.child('name').isString() && newData.child('name').val().length <= 14 && newData.child('pos').isArray() && newData.child('pos').val().length == 3"
+          }
+        },
+        "chat": {
+          "$message": {
+            ".read": true,
+            ".write": true,
+            ".validate": "newData.hasChildren(['text']) && newData.child('text').isString() && newData.child('text').val().length <= 120"
+          }
+        }
+      }
+    },
+    "games": {
+      "$game": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['title', 'code']) && newData.child('title').isString() && newData.child('title').val().length <= 40 && newData.child('code').isString() && newData.child('code').val().length <= 20000"
+      }
+    }
+  }
+}

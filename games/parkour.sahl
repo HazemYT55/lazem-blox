@@ -1,0 +1,41 @@
+-- باركور المنصات — انط على 3 منصات عالية واجمع اللي فوقها. لو وقعت ترجع.
+-- ملف لعبة EasyLang. افتحه في المحرر أو العبه من الرئيسية.
+
+world "باركور المنصات"
+sky #7ec8e3
+ground 40 #3aa655
+speed 7
+jump 11
+goal 3
+camera follow
+
+part platform "p1" at 0 1 6 size 3 0.5 3
+part platform "p2" at 0 2 11 size 3 0.5 3
+part platform "p3" at 0 3 16 size 3 0.5 3
+
+part coin "c1" at 0 2 6
+part coin "c2" at 0 3 11
+part coin "c3" at 0 4 16
+
+when start do
+  say "انط على المنصات"
+end
+
+when player touches "c1" do
+  score + 1
+  remove "c1"
+end
+
+when player touches "c2" do
+  score + 1
+  remove "c2"
+end
+
+when player touches "c3" do
+  score + 1
+  remove "c3"
+end
+
+when player falls do
+  say "رجعت للبداية"
+end

@@ -1,0 +1,15 @@
+-- لعبة فاضية — ابدأ من الصفر: أرض ولاعب وبس.
+-- ملف لعبة EasyLang. افتحه في المحرر أو العبه من الرئيسية.
+
+world "لعبتي"
+sky #87ceeb
+ground 40 green
+start 0 0 0
+goal 3
+
+part coin "c1" at 3 1 0
+
+when player touches "c1" do
+  score + 1
+  remove "c1"
+end
