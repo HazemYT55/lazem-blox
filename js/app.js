@@ -30,7 +30,7 @@
     refreshCommunity: $('#refreshCommunity'), settingsBtn: $('#settingsBtn')
   };
 
-  var engine = null, interp = null;
+  var engine = null, interp = null, touchPad = null;
   var current = { id: null, title: 'لعبة جديدة', tag: '' };
   var net = LZ.Net.create();
   var netOn = false;
@@ -747,6 +747,10 @@
   /* ---------------- boot ---------------- */
 
   renderReference();
+  /* phone controls exist from the start; they only show up when touch is detected */
+  if (LZ.TouchControls) {
+    touchPad = LZ.TouchControls.mount(document.querySelector('.canvas-wrap'), function () { return engine; });
+  }
   renderHome();
   setCode(LZ.Examples[0].code);
   current = { id: null, title: LZ.Examples[0].title, tag: TAGS['ex-coins'] };
@@ -759,6 +763,7 @@
     run: run, stop: stop, engine: function () { return engine; },
     parse: function (src) { return LZ.Lang.parse(src); },
     play: playPublished, exitPlay: exitPlayMode, publish: openPublish,
-    community: renderCommunity, playMode: function () { return playMode; }
+    community: renderCommunity, playMode: function () { return playMode; },
+    touchPad: function () { return touchPad; }
   };
 })();

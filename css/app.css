@@ -232,6 +232,24 @@ td .ar{color:#8fe0b0;font-size:12.5px}
   border-radius:9px;padding:9px 11px;font-family:inherit;font-size:13px;margin-bottom:10px}
 .modal-card .pub-actions{display:flex;gap:8px;margin-top:16px}
 
+/* ---------- phone controls ---------- */
+.touch-pad{position:absolute;inset:0;display:none;pointer-events:none;z-index:14}
+body.has-touch .touch-pad{display:block}
+body.has-touch .touch-pad.off{display:none}
+.stick{position:absolute;left:18px;bottom:18px;width:118px;height:118px;border-radius:50%;
+  background:#0d1421b0;border:2px solid #ffffff2e;display:grid;place-items:center;
+  pointer-events:auto;touch-action:none;box-shadow:0 8px 24px -12px #000}
+.stick-knob{width:54px;height:54px;border-radius:50%;background:#6366f1e0;border:2px solid #ffffff59;
+  box-shadow:0 6px 16px -6px #000c;will-change:transform}
+.tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;
+  border:2px solid #ffffff2e;background:#0d1421b0;color:#e8eefc;font-family:inherit;
+  font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px -12px #000}
+.tbtn.jump{right:18px;bottom:22px;width:92px;height:92px;background:#4f46e5cc}
+.tbtn.jump:active{transform:scale(.94);filter:brightness(1.1)}
+body.has-touch .chat{bottom:150px}
+body.has-touch .console{display:none}
+body.has-touch.play-mode .stage-pane{height:calc(100vh - 84px)}
+
 /* ---------- publish / community / play-only mode ---------- */
 .icon-btn{padding:5px 9px;font-size:13px;line-height:1}
 .shelf-tools{display:flex;align-items:center;gap:10px;margin-inline-start:auto}
@@ -266,4 +284,29 @@ body.play-mode #hudMode{display:none}
   .brand-txt small{display:none}
   .net .name-input{width:80px}
   .chips{margin-inline-start:0}
+}
+
+/* ---------- phones: header wraps, stage fills the screen ---------- */
+@media (max-width:620px){
+  body{overflow-x:hidden}
+  .topbar{flex-wrap:wrap;gap:8px 10px;padding:8px 12px}
+  .brand-txt small{display:none}
+  .tabs{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{padding:7px 11px;font-size:13px;white-space:nowrap}
+  .net{order:2;margin-inline-start:auto;gap:6px}
+  .name-input{width:74px;font-size:12px}
+  .badge{font-size:10.5px;padding:3px 7px}
+  .view{padding:12px 12px 40px}
+  #view-create.active{height:auto;padding:10px;gap:10px;align-items:start}
+  body.play-mode #view-create.active{height:auto;padding:10px}
+  .stage-pane{height:calc(100vh - 240px);height:calc(100dvh - 240px);min-height:300px}
+  body.play-mode .stage-pane,
+  body.has-touch.play-mode .stage-pane{height:calc(100vh - 220px);height:calc(100dvh - 220px)}
+  .play-bar{flex-wrap:wrap;gap:6px;padding:7px 10px}
+  .play-sub{order:3;width:100%}
+  .feature-body{padding:16px 18px}
+  .feature-body h1{font-size:22px}
+  .feature-media{min-height:150px}
+  .card-actions{flex-wrap:wrap}
 }

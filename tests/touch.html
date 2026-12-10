@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>touch controls check</title>
+<style>
+  body{margin:0;background:#0b0f18;color:#e7ecf5;font:12px monospace;display:flex;gap:12px;padding:8px}
+  iframe{width:390px;height:844px;border:1px solid #26324a;border-radius:10px;background:#000}
+  pre{flex:1;white-space:pre-wrap;color:#8fe0b0;font-size:11.5px;line-height:1.55;margin:0;max-height:844px;overflow:auto}
+  .bad{color:#ff9d99}
+</style></head>
+<body>
+<iframe id="app" src="playmode.html?touch=1"></iframe>
+<pre id="out">running</pre>
+<script>
+/* Drives the real on-screen joystick inside the app page (mobile-sized frame) with pointer
+   events and measures where the character actually goes - every game, plus the play-only view. */
+(function () {
+  var out = document.getElementById('out');
+  var lines = [], pass = 0, fail = 0;
+  function ok(name, cond, extra) {
+    if (cond) { pass++; lines.push('PASS ' + name); }
+    else { fail++; lines.push('FAIL ' + name + (extra ? ' :: ' + extra : '')); }
+  }
+  function flush(final) {
+    out.textContent = 'RESULT ' + pass + ' pass / ' + fail + ' fail\n' + lines.join('\n');
+    document.title = 'DONE ' + pass + '/' + (pass + fail);
+    if (final) out.dataset.done = '1';
+  }
+
+  var frame = document.getElementById('app');
+  frame.addEventListener('load', function () {
+    var W = frame.contentWindow, D = frame.contentDocument;
+    var LZ = W.LZ, LZApp = W.LZApp, THREE = W.THREE;
+    function PE(type, opts) {
+      var o = Object.assign({ bubbles: true, cancelable: true }, opts);
+      return new W.PointerEvent(type, o);
+    }
+    function box(el) { return el.getBoundingClientRect(); }
+    function stickTo(dx, dy) {
+      var base = D.querySelector('#stickBase'), r = box(base);
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      base.dispatchEvent(PE('pointerdown', { pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy }));
+      base.dispatchEvent(PE('pointermove', { pointerId: 7, pointerType: 'touch', clientX: cx + dx, clientY: cy + dy }));
+    }
+    function stickRelease() {
+      D.querySelector('#stickBase').dispatchEvent(PE('pointerup', { pointerId: 7, pointerType: 'touch' }));
+    }
+    function measure(dx, dy, frames) {
+      var e = LZApp.engine();
+      e.player.pos.set(0, 0, 0); e.player.vel.set(0, 0, 0);
+      for (var i = 0; i < 60; i++) e._update(0.016);
+      var start = e.player.pos.clone();
+      stickTo(dx, dy);
+      for (var j = 0; j < (frames || 20); j++) e._update(0.016);
+      stickRelease();
+      var moved = e.player.pos.clone().sub(start);
+      e.camera.updateMatrixWorld(true);
+      var right = new THREE.Vector3().setFromMatrixColumn(e.camera.matrixWorld, 0).normalize();
+      var back = new THREE.Vector3().setFromMatrixColumn(e.camera.matrixWorld, 2).normalize();
+      return { right: moved.dot(right), into: moved.dot(back), dist: moved.length() };
+    }
+    function setGame(i) {
+      D.querySelector('#code').value = LZ.Examples[i].code;
+      LZApp.run();
+      return LZApp.engine();
+    }
+
+    /* phone-sized viewport, so this is the layout a real phone gets */
+    ok('viewport is phone sized', W.innerWidth <= 420, 'w=' + W.innerWidth);
+    var pad = D.querySelector('.touch-pad');
+    ok('controls visible when touch is detected', getComputedStyle(pad).display === 'block', getComputedStyle(pad).display);
+    ok('joystick and jump button exist', !!D.querySelector('#stickBase') && !!D.querySelector('#touchJump'));
+    /* the pad only has a layout inside the running view, so open the editor first */
+    D.querySelector('#tabs button[data-view="create"]').click();
+    setGame(0);
+    var sb = box(D.querySelector('#stickBase')), jb = box(D.querySelector('#touchJump'));
+    ok('stick bottom-left, jump bottom-right', sb.left < 60 && sb.bottom > W.innerHeight * 0.6 &&
+       jb.right > W.innerWidth - 60, 'stick=' + Math.round(sb.left) + ',' + Math.round(sb.bottom) +
+       ' jumpRight=' + Math.round(jb.right) + ' vp=' + W.innerWidth + 'x' + W.innerHeight);
+
+    LZ.Examples.forEach(function (ex, i) {
+      setGame(i);
+      var r = measure(42, 0), l = measure(-42, 0), u = measure(0, -42), d = measure(0, 42);
+      ok('game ' + ex.id + ': stick right -> right', r.right > 0.3, 'dx=' + r.right.toFixed(2));
+      ok('game ' + ex.id + ': stick left -> left', l.right < -0.3, 'dx=' + l.right.toFixed(2));
+      ok('game ' + ex.id + ': stick up -> into the screen', u.into < -0.3, 'dz=' + u.into.toFixed(2));
+      ok('game ' + ex.id + ': stick down -> toward the camera', d.into > 0.3, 'dz=' + d.into.toFixed(2));
+    });
+
+    setGame(0);
+    var full = measure(46, 0, 20), soft = measure(14, 0, 20);
+    ok('gentle push walks slower than a full push', soft.dist < full.dist * 0.6,
+       'soft=' + soft.dist.toFixed(2) + ' full=' + full.dist.toFixed(2));
+
+    var e = LZApp.engine();
+    e.player.pos.set(0, 0, 0); e.player.vel.set(0, 0, 0);
+    for (var i = 0; i < 30; i++) e._update(0.016);
+    var grounded = e.player.grounded;
+    D.querySelector('#touchJump').dispatchEvent(PE('pointerdown', { pointerId: 8, pointerType: 'touch' }));
+    ok('jump button jumps', grounded && e.player.vel.y > 0, 'grounded=' + grounded + ' vy=' + e.player.vel.y.toFixed(2));
+
+    e.player.pos.set(0, 0, 0); e.player.vel.set(0, 0, 0);
+    stickTo(42, 0);
+    for (var j = 0; j < 10; j++) e._update(0.016);
+    stickRelease();
+    var after = e.player.pos.clone();
+    for (var k = 0; k < 10; k++) e._update(0.016);
+    var drift = e.player.pos.clone().sub(after).length();
+    ok('releasing the stick stops the character', drift < 0.05, 'drift=' + drift.toFixed(3));
+
+    /* keyboard untouched */
+    e.player.pos.set(0, 0, 0); e.player.vel.set(0, 0, 0);
+    for (var m = 0; m < 40; m++) e._update(0.016);
+    var before = e.player.pos.clone();
+    W.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'd', code: 'KeyD', bubbles: true }));
+    for (var n = 0; n < 20; n++) e._update(0.016);
+    W.dispatchEvent(new W.KeyboardEvent('keyup', { key: 'd', code: 'KeyD', bubbles: true }));
+    e.camera.updateMatrixWorld(true);
+    var rightVec = new THREE.Vector3().setFromMatrixColumn(e.camera.matrixWorld, 0).normalize();
+    var kdx = e.player.pos.clone().sub(before).dot(rightVec);
+    ok('keyboard D still moves right', kdx > 0.3, 'dx=' + kdx.toFixed(2));
+
+    /* play-only view */
+    LZApp.play('demo1');
+    setTimeout(function () {
+      ok('play-only view keeps the phone controls', LZApp.playMode() && getComputedStyle(pad).display === 'block',
+         'playMode=' + LZApp.playMode() + ' display=' + getComputedStyle(pad).display);
+      var pr = measure(42, 0);
+      ok('play-only view: stick right moves right', pr.right > 0.3, 'dx=' + pr.right.toFixed(2));
+      ok('play-only view has no editor and no code', getComputedStyle(D.querySelector('.editor-pane')).display === 'none');
+
+      /* desktop: same page, touch not detected -> controls gone */
+      W.document.body.classList.remove('has-touch');
+      ok('controls hidden when touch is not detected', getComputedStyle(pad).display === 'none', getComputedStyle(pad).display);
+
+      flush(true);
+    }, 350);
+
+    flush(false);
+  });
+})();
+</script>
+</body>
+</html>

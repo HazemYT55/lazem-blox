@@ -80,6 +80,7 @@
     this.triggers = [];
     this.listeners = Object.create(null);
     this.keys = Object.create(null);
+    this.touchMove = null; /* {x,z} from the on-screen joystick, screen-relative like the keys */
     this.state = {
       running: false, won: false, lost: false, score: 0, goal: 0,
       gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
@@ -252,6 +253,19 @@
       });
       root.addEventListener('keyup', function (e) { self.keys[self._keyName(e)] = false; });
 
+      var dragId = null, lastX = 0;
+      this.canvas.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse') return;
+        dragId = e.pointerId; lastX = e.clientX;
+      });
+      this.canvas.addEventListener('pointermove', function (e) {
+        if (dragId !== e.pointerId) return;
+        self.yaw -= (e.clientX - lastX) * 0.006;
+        lastX = e.clientX;
+      });
+      root.addEventListener('pointerup', function (e) { if (dragId === e.pointerId) dragId = null; });
+      root.addEventListener('pointercancel', function () { dragId = null; });
+
       this.canvas.addEventListener('mousedown', function (e) {
         if (e.button === 0) { self.dragging = true; self.dragMoved = 0; }
       });
@@ -274,6 +288,16 @@
       this.player.grounded = false;
       this.emit('jump', {});
     },
+
+    /* on-screen controls (phones): x = right, z = forward(-)/back(+), both -1..1 */
+    setTouchMove: function (x, z) {
+      x = x || 0; z = z || 0;
+      if (!x && !z) { this.touchMove = null; return; }
+      this.touchMove = { x: x, z: z };
+    },
+    clearTouchMove: function () { this.touchMove = null; },
+    touchJump: function () { this._tryJump(); },
+    rotateBy: function (rad) { this.yaw += rad; },
 
     /* ---------- world API ---------- */
 
@@ -519,11 +543,14 @@
         if (LZ.Settings && LZ.Settings.swapAD()) { var swap = goLeft; goLeft = goRight; goRight = swap; }
         if (goLeft) mv.x -= 1;
         if (goRight) mv.x += 1;
+        /* phone joystick: already screen-relative (push right = move right), so swapAD does not apply */
+        if (this.touchMove) { mv.x += this.touchMove.x; mv.z += this.touchMove.z; }
         if (k['q']) this.yaw += dt * 1.6;
         if (k['e']) this.yaw -= dt * 1.6;
 
         if (mv.lengthSq() > 0) {
-          mv.normalize();
+          /* keyboard diagonals normalise; a gentle joystick push stays gentle */
+          if (mv.lengthSq() > 1) mv.normalize();
           // camera-relative: screen right = (cos yaw, 0, -sin yaw), screen forward = (-sin yaw, 0, -cos yaw)
           var s = Math.sin(this.yaw), co = Math.cos(this.yaw);
           var wx = mv.x * co + mv.z * s;
