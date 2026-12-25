@@ -243,6 +243,109 @@
     playInLobby(g, (LZApp && LZApp.sessionRoom) ? LZApp.sessionRoom(g.key) : 'lobby');
   }
 
+
+  /* ---------------- share + leaderboard on the game page ---------------- */
+
+  function addShareAndBoard(g) {
+    var host = document.getElementById('gpLobbies');
+    if (!host || !host.parentNode) return;
+
+    var oldShare = document.getElementById('gpShare');
+    if (oldShare) oldShare.parentNode.removeChild(oldShare);
+    var oldBoard = document.getElementById('gpBoard');
+    if (oldBoard) oldBoard.parentNode.removeChild(oldBoard);
+
+    var share = el('button', 'btn ghost gp-share', 'شارك اللعبة');
+    share.id = 'gpShare';
+    share.onclick = function () {
+      var link = location.origin + location.pathname + '?game=' + encodeURIComponent(g.id || '');
+      function done() { if (LZApp && LZApp.toast) LZApp.toast('اللينك اتنسخ', 2000); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(done).catch(function () { fallbackCopy(link, done); });
+      } else fallbackCopy(link, done);
+    };
+    host.parentNode.insertBefore(share, host.nextSibling);
+
+    var board = el('div', 'lb-board');
+    board.id = 'gpBoard';
+    board.appendChild(el('div', 'fr-empty', 'بجيب النتايج…'));
+    host.parentNode.insertBefore(board, share.nextSibling);
+    loadBoard(g.title, board);
+  }
+
+  function fallbackCopy(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    } catch (e) { if (LZApp && LZApp.toast) LZApp.toast('مش قادر أنسخ اللينك', 2500); }
+  }
+
+  /* the leaderboard is built from the scores already in the presence documents: no new rules */
+  function loadBoard(title, box) {
+    if (!(LZ.Store && LZ.Store.db)) { box.innerHTML = ''; box.appendChild(el('div', 'fr-empty', 'مفيش نتايج.')); return; }
+    LZ.Store.db(function (err, d) {
+      if (err || !d) return;
+      var names = [];
+      for (var i = 1; i <= 6; i++) names.push(String(title).replace(/[\/\\#]/g, '') + '-lobby#' + i);
+      var rows = [], left = names.length, now = Date.now();
+      names.forEach(function (room) {
+        d.collection('rooms').doc(room).collection('players').get().then(function (snap) {
+          snap.forEach(function (doc) {
+            var v = doc.data() || {};
+            if (typeof v.ts !== 'number' || now - v.ts > 45000) return;
+            if (typeof v.score !== 'number' || v.score <= 0) return;
+            rows.push({ name: String(v.name || 'لاعب').slice(0, 14), score: v.score });
+          });
+          if (--left === 0) paint();
+        }).catch(function () { if (--left === 0) paint(); });
+      });
+      function paint() {
+        rows.sort(function (a, b) { return b.score - a.score; });
+        var seen = {}, top = [];
+        for (var k = 0; k < rows.length && top.length < 8; k++) {
+          if (seen[rows[k].name]) continue;
+          seen[rows[k].name] = 1;
+          top.push(rows[k]);
+        }
+        box.innerHTML = '';
+        box.appendChild(el('div', 'fr-sec', 'أعلى النتايج دلوقتي'));
+        if (!top.length) { box.appendChild(el('div', 'fr-empty', 'مفيش حد سجّل نتيجة في اللعبة دي دلوقتي.')); return; }
+        top.forEach(function (r, i) {
+          var line = el('div', 'lb-board-row');
+          line.appendChild(el('span', null, (i + 1) + '. ' + r.name));
+          line.appendChild(el('b', null, String(r.score)));
+          box.appendChild(line);
+        });
+      }
+    });
+  }
+
+  /* ?game=<id> opens that game's page straight away, so a shared link lands somewhere useful */
+  function openFromLink() {
+    var m = /[?&]game=([^&]+)/.exec(location.search || '');
+    if (!m) return false;
+    var id = decodeURIComponent(m[1]);
+    var tries = 0;
+    function look() {
+      var found = null;
+      state.published.forEach(function (x) { if (x.id === id) found = x; });
+      if (!found) {
+        if (tries++ < 12) { setTimeout(look, 700); return; }
+        return;
+      }
+      openGamePage(publishedGames().filter(function (x) { return x.id === id; })[0]);
+    }
+    look();
+    return true;
+  }
+
   /* ---------------- the game page ---------------- */
 
   function gamePageCard(g) {
@@ -275,6 +378,7 @@
     var desc = document.getElementById('gpDesc');
     var thumb = document.getElementById('gpThumb');
     var play = document.getElementById('gpPlay');
+    addShareAndBoard(g);
     var like = document.getElementById('gpLike');
     var dislike = document.getElementById('gpDislike');
     if (!title) return;
@@ -693,7 +797,7 @@
   LZ.Discover = {
     render: render,
     reload: reload,
-    openGamePage: openGamePage,
+    openGamePage: openGamePage, openFromLink: openFromLink, loadBoard: loadBoard,
     renderGrid: renderGrid,
     renderCommunity: renderCommunity,
     renderMine: renderMine,

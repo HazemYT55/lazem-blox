@@ -124,6 +124,67 @@
     });
   }
 
+
+  /* ---------------- daily reward and badges ---------------- */
+
+  var DAILY_COINS = 10;
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function claimDaily() {
+    var p = load();
+    var last = null;
+    try { last = localStorage.getItem('lz.daily'); } catch (e) { last = null; }
+    if (last === todayKey()) return 0;
+    try { localStorage.setItem('lz.daily', todayKey()); } catch (e) { /* ignore */ }
+    p.coins = (p.coins || 0) + DAILY_COINS;
+    save();
+    if (LZApp && LZApp.toast) LZApp.toast('مكافأة اليوم +' + DAILY_COINS + ' لان', 2600);
+    return DAILY_COINS;
+  }
+
+  /* badges live inside the owned list, which the published rules already allow */
+  var BADGES = [
+    { id: 'first', name: 'أول لعبة', hint: 'العب أي لعبة مرة' },
+    { id: 'explorer', name: 'مستكشف', hint: 'العب 3 ألعاب مختلفة' },
+    { id: 'rich', name: 'غني', hint: 'اجمع 100 لان' },
+    { id: 'friend', name: 'صاحب', hint: 'اقبل أول صاحب' }
+  ];
+
+  function badgeKey(id) { return 'badge:' + id; }
+
+  function hasBadge(id) {
+    var p = load();
+    return (p.owned || []).indexOf(badgeKey(id)) >= 0;
+  }
+
+  function awardBadge(id) {
+    if (!id || hasBadge(id)) return false;
+    var p = load();
+    p.owned = p.owned || [];
+    p.owned.push(badgeKey(id));
+    save();
+    var b = null;
+    for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) b = BADGES[i];
+    if (LZApp && LZApp.toast) LZApp.toast('شارة جديدة: ' + (b ? b.name : id), 2800);
+    return true;
+  }
+
+  function checkBadges() {
+    var p = load();
+    if ((p.played || []).length >= 1) awardBadge('first');
+    if ((p.played || []).length >= 3) awardBadge('explorer');
+    if ((p.coins || 0) >= 100) awardBadge('rich');
+  }
+
+  function myBadges() {
+    var out = [];
+    for (var i = 0; i < BADGES.length; i++) if (hasBadge(BADGES[i].id)) out.push(BADGES[i]);
+    return out;
+  }
+
   /* ---------------- what the 3D player wears ---------------- */
 
   function look() {
@@ -152,6 +213,7 @@
     p.coins += gain;
     save();
     if (LZApp && LZApp.toast) LZApp.toast('+' + gain + ' لان' + (first ? ' (أول مرة تلعبها)' : ''), 2200);
+    checkBadges();
     return gain;
   }
 
@@ -461,7 +523,9 @@
     awardPlay: awardPlay, spend: spend,
     isFavourite: isFavourite, toggleFavourite: toggleFavourite,
     avatar: avatarNode, items: ITEMS, hair: HAIR, openEditor: openEditor,
-    pullServer: pullServer, pushServer: pushServer
+    pullServer: pullServer, pushServer: pushServer,
+    claimDaily: claimDaily, awardBadge: awardBadge, hasBadge: hasBadge, checkBadges: checkBadges,
+    myBadges: myBadges, BADGES: BADGES
   };
 
   if (document.readyState !== 'loading') wire();

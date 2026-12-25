@@ -241,8 +241,8 @@
       els.hudScore.textContent = 'النقاط ' + s + ' / ' + (g || '∞');
     };
     engine.onEvent = function (name) {
-      if (name === 'win') { toast('كسبت! 🎉', 3000); log('🎉 كسبت اللعبة', 'ok'); }
-      if (name === 'lose') { toast('خسرت', 2500); log('خسرت', 'err'); }
+      if (name === 'win') { toast('كسبت! 🎉', 2000); log('🎉 كسبت اللعبة', 'ok'); endScreen(true); }
+      if (name === 'lose') { toast('خسرت', 2000); log('خسرت', 'err'); endScreen(false); }
       if (name === 'fall') { log('وقعت من العالم — رجعت للنص', 'warn'); }
     };
     engine.onRestart = function () { run(); };
@@ -493,7 +493,51 @@
 
   /* ---------------- publish + play-only mode ---------------- */
 
+  var coinsAtPlayStart = 0;
+
+  /* the screen shown when the game ends: what happened, what he earned, play again */
+  function endScreen(won) {
+    var box = document.getElementById('lzEnd');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lzEnd';
+      box.className = 'lz-end hidden';
+      document.body.appendChild(box);
+    }
+    var earned = Math.max(0, (LZ.Profile ? LZ.Profile.load().coins : 0) - coinsAtPlayStart);
+    box.innerHTML = '';
+    var card = document.createElement('div');
+    card.className = 'lz-end-card';
+    var h = document.createElement('div');
+    h.className = 'lz-end-title ' + (won ? 'win' : 'lose');
+    h.textContent = won ? 'كسبت!' : 'خسرت';
+    card.appendChild(h);
+    var c = document.createElement('div');
+    c.className = 'lz-end-coins';
+    c.textContent = 'جمعت ' + earned + ' لان في الجولة دي';
+    card.appendChild(c);
+    var replay = document.createElement('button');
+    replay.className = 'btn';
+    replay.textContent = 'العب تاني';
+    replay.onclick = function () {
+      box.classList.add('hidden');
+      if (current && current.published && LZApp.play) LZApp.play(current.published);
+      else run();
+    };
+    card.appendChild(replay);
+    var home = document.createElement('button');
+    home.className = 'btn ghost';
+    home.textContent = 'الرئيسية';
+    home.onclick = function () { box.classList.add('hidden'); exitPlayMode(true); };
+    card.appendChild(home);
+    box.appendChild(card);
+    box.classList.remove('hidden');
+  }
+
   function enterPlayMode(meta) {
+    coinsAtPlayStart = LZ.Profile ? (LZ.Profile.load().coins || 0) : 0;
+    var oldEnd = document.getElementById('lzEnd');
+    if (oldEnd) oldEnd.classList.add('hidden');
     playMode = true;
     document.body.classList.add('play-mode');
     els.playBar.classList.remove('hidden');
@@ -723,6 +767,8 @@
   if (frBtn) frBtn.onclick = function () { if (LZ.Friends) LZ.Friends.open(); };
   if (LZ.Friends) { LZ.Friends.start(); }
   if (LZ.Profile && LZ.Profile.pullServer) LZ.Profile.pullServer();
+  if (LZ.Profile && LZ.Profile.claimDaily) setTimeout(function () { LZ.Profile.claimDaily(); }, 1500);
+  if (LZ.Discover && LZ.Discover.openFromLink) setTimeout(function () { LZ.Discover.openFromLink(); }, 1200);
 
   net.on('status', function (s, msg) { setBadge(s, msg); });
   net.on('peer', function (id, name, color) {

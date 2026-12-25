@@ -201,6 +201,7 @@
       d.collection('friendRequests').doc(req.id).update({ status: status })
         .then(function () {
           if (status === 'accepted') addFriendToList({ uid: req.from, name: req.name }, function (e3, list) {
+            try { if (LZ.Profile && LZ.Profile.awardBadge) LZ.Profile.awardBadge('friend'); } catch (eB) { /* ignore */ }
             /* draw again once the answered request has left the pending list */
             setTimeout(function () { if (LZ.Friends.render) LZ.Friends.render(); }, 900);
             if (cb) cb(e3, list);
