@@ -1,0 +1,150 @@
+rules_version = '2';
+
+// Lazem World — PROPOSED next rules. NOT deployed.
+//
+// MEASURED ON THE LIVE PROJECT (25 Dec, from the browser, signed in as a guest):
+//   * presence  rooms/{room}/players/{uid} with exactly
+//               {name,color,pos,score,ts,owner} and owner == your own uid  -> ALLOWED already
+//               same fields without owner, or another player's document    -> REFUSED
+//   * users/{uid}, published/{game}/votes/{uid}, publish-by-owner          -> REFUSED
+//   * anonymous sign-in is ON in lazem-games.
+// So the live rules are NEWER than net/firestore.rules.live-backup (that file is the old open
+// rules and must NOT be pasted back as a "revert": it would reopen the database). The block
+// below for players keeps exactly what the live rules already accept; the rest is the addition.
+// Written to be pasted into the Firebase console by Hazem himself.
+// net/firestore.rules.live-backup is an OLD open version: never paste it back.
+//
+// What this adds, and nothing else:
+//   1. users/{uid}          - a player's own record: avatar, coins, favourites, owned items.
+//                             Read and write only by that signed-in player.
+//   2. rooms/{room}/players/{uid} - presence, keyed by the signed-in uid, so a player can
+//                             only ever write their own entry.
+//   3. published/{game}/votes/{uid} - one document per voter, create-only: one vote each.
+//   4. published/{game}     - a description written once at publish time, never changed
+//                             afterwards, and a like counter that can only go up by one.
+//
+// IMPORTANT: 1, 2 and 3 need a signed-in player. That means Authentication > Sign-in method
+// > Anonymous must be ON in the project, and net/firebase-config.js must set
+// useAnonymousAuth: true. With anonymous sign-in off, these rules simply refuse the writes.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ---- a player's own record ---- */
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.data.keys().hasOnly(
+                                 ['name', 'username', 'avatar', 'coins', 'owned', 'favourites',
+                                  'friends', 'joined', 'ts'])
+                            && request.resource.data.name is string
+                            && request.resource.data.name.size() <= 14
+                            && request.resource.data.username is string
+                            && request.resource.data.username.size() <= 20
+                            && request.resource.data.coins is int
+                            && request.resource.data.coins >= 0
+                            && request.resource.data.coins <= 1000000
+                            && request.resource.data.avatar is map
+                            && request.resource.data.owned is list
+                            && request.resource.data.owned.size() <= 60
+                            && request.resource.data.favourites is list
+                            && request.resource.data.favourites.size() <= 60
+                            /* friends: up to 60 entries, each {uid, name}, on the owner's own document */
+                            && (!('friends' in request.resource.data)
+                                || (request.resource.data.friends is list
+                                    && request.resource.data.friends.size() <= 60));
+      allow delete: if false;
+    }
+
+    /* ---- friend requests: a small mailbox, one document per (sender, recipient) pair.
+       The sender creates it, the recipient answers it, and nobody can rewrite anybody's
+       document: the sender may only create, the recipient may only change the status. ---- */
+    match /friendRequests/{reqId} {
+      allow read: if request.auth != null
+                  && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'status', 'ts'])
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string
+                    && request.resource.data.to.size() <= 128
+                    && request.resource.data.fromName is string
+                    && request.resource.data.fromName.size() <= 14
+                    && request.resource.data.status == 'pending';
+      allow update: if request.auth != null
+                    && resource.data.to == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && (request.resource.data.status == 'accepted' || request.resource.data.status == 'declined');
+      allow delete: if request.auth != null
+                    && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+
+    /* ---- presence: one entry per player per room, keyed by uid ---- */
+    match /rooms/{room}/players/{player} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == player
+                            && request.resource.data.keys().hasOnly(['name', 'color', 'pos', 'score', 'ts', 'owner'])
+                            && request.resource.data.owner == request.auth.uid
+                            && request.resource.data.name is string
+                            && request.resource.data.name.size() <= 14
+                            && request.resource.data.pos is list
+                            && request.resource.data.pos.size() == 3;
+      allow delete: if request.auth != null && request.auth.uid == player;
+    }
+
+    /* ---- chat: as before ---- */
+    match /rooms/{room}/chat/{message} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['id', 'name', 'text', 'ts'])
+                    && request.resource.data.text is string
+                    && request.resource.data.text.size() <= 120;
+      allow update, delete: if false;
+    }
+
+    /* ---- published games ---- */
+    match /published/{game} {
+      allow read: if true;
+      /* desc is written once, at publish time */
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['title', 'author', 'tag', 'thumb', 'desc', 'pack', 'len', 'plays', 'likes', 'dislikes', 'ts'])
+                    && request.resource.data.title is string && request.resource.data.title.size() <= 40
+                    && request.resource.data.author is string && request.resource.data.author.size() <= 14
+                    && request.resource.data.tag is string && request.resource.data.tag.size() <= 12
+                    && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 20
+                    && request.resource.data.pack is string && request.resource.data.pack.size() <= 40000
+                    && request.resource.data.len is int && request.resource.data.len <= 20000
+                    && request.resource.data.plays == 0
+                    /* optional: only checked when the publisher actually sends them */
+                    && (!('desc' in request.resource.data)
+                        || (request.resource.data.desc is string && request.resource.data.desc.size() <= 300))
+                    && (!('likes' in request.resource.data) || request.resource.data.likes == 0)
+                    && (!('dislikes' in request.resource.data) || request.resource.data.dislikes == 0);
+      /* only the two counters, and each only by one */
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
+                    && request.resource.data.plays is int
+                    && request.resource.data.plays == resource.data.plays + 1
+                 || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+                    && request.resource.data.likes is int
+                    && request.resource.data.likes == resource.data.get('likes', 0) + 1
+                 || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dislikes'])
+                    && request.resource.data.dislikes is int
+                    && request.resource.data.dislikes == resource.data.get('dislikes', 0) + 1;
+      allow delete: if false;
+
+      /* one vote per player: the document id is the voter's uid, and it can never change */
+      match /votes/{uid} {
+        allow read: if true;
+        allow create: if request.auth != null
+                      && request.auth.uid == uid
+                      && request.resource.data.keys().hasOnly(['like', 'ts'])
+                      && request.resource.data.like is bool;
+        allow update, delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

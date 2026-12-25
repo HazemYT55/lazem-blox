@@ -16,9 +16,9 @@ window.LZ_FIREBASE_CONFIG = {
      With a URL, multiplayer uses RTDB (true presence, instant). Without one, it uses Firestore. */
   databaseURL: "",
 
-  /* Optional upgrade: no email, no password, still a real user id.
-     1) Console → Authentication → Sign-in method → Anonymous → Enable.
-     2) Set this to true.
-     3) Replace the Firestore rules with net/firestore.rules.auth (write needs a signed-in guest). */
-  useAnonymousAuth: false
+  /* No email, no password, still a real user id: a silent guest account.
+     Anonymous sign-in is already enabled in the lazem-games project, and the live rules
+     only accept a player's presence document when it is keyed by that guest id and carries
+     an owner field. Both are measured, not assumed. */
+  useAnonymousAuth: true
 };
