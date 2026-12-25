@@ -322,9 +322,13 @@
     }
 
     function paint() {
-      drawFriends(listBox);
-      drawRequests(reqBox);
-      drawPeople(allBox);
+      /* refresh the pending requests first, so an answered one leaves the list immediately */
+      incoming(function (fresh) {
+        cache.requests = fresh;
+        drawFriends(listBox);
+        drawRequests(reqBox);
+        drawPeople(allBox);
+      });
     }
   }
 
