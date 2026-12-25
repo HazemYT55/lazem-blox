@@ -605,7 +605,7 @@
       this._last = t;
       if (this.state.running) {
         this._update(dt);
-        this.stepRemotes();
+        this.stepRemotes(dt);
         this._renderOnce();
         this._loopId = requestAnimationFrame(function (tt) { self._frame(tt); });
       } else {
@@ -849,10 +849,17 @@
       delete this.remotes[id];
     },
 
-    stepRemotes: function () {
+    stepRemotes: function (dt) {
+      var step = (typeof dt === 'number' && dt > 0) ? dt : 0.016;
+      var k = 1 - Math.exp(-12 * step);      /* same smoothing at any frame rate */
       for (var id in this.remotes) {
         var r = this.remotes[id];
-        r.group.position.lerp(r.target, 0.2);
+        var g = r.group.position;
+        var dx = r.target.x - g.x, dy = r.target.y - g.y, dz = r.target.z - g.z;
+        var d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > 64) { g.set(r.target.x, r.target.y, r.target.z); continue; }   /* a big jump is a respawn, not movement */
+        if (d2 < 0.0004) continue;                                            /* already there: do nothing */
+        g.x += dx * k; g.y += dy * k; g.z += dz * k;
       }
     }
   };

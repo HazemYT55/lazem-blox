@@ -8,6 +8,8 @@
   'use strict';
   var LZ = root.LZ = root.LZ || {};
 
+  LZ.NetStats = { writes: 0, skips: 0, refused: 0, startedAt: Date.now() };
+
   var COLORS = ['#2fa84f', '#3b6be2', '#f28c28', '#8a4bdb', '#1f9e8f', '#e2504a', '#f2c14e'];
   var SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
@@ -75,6 +77,7 @@
   function FirestoreTransport(room, id, cfg) {
     var onMsg = null, onStat = null, db = null, meRef = null, unsubs = [];
     var myUid = null;   /* the signed-in guest id: our presence document must be keyed by it */
+    var lastSent = null, lastSentAt = 0;   /* what we last wrote, so we never write a frame that did not change */
 
     function status(s, msg) { if (onStat) onStat(s, msg); }
 
@@ -135,9 +138,22 @@
         if (!meRef || !db) return;
         try {
           if (m.t === 'state') {
-            var doc = { name: m.name, color: m.color, pos: m.pos, score: m.score, ts: Date.now() };
+            var nowMs = Date.now();
+            var changed = !lastSent
+              || Math.abs(m.pos[0] - lastSent.pos[0]) > 0.05
+              || Math.abs(m.pos[1] - lastSent.pos[1]) > 0.05
+              || Math.abs(m.pos[2] - lastSent.pos[2]) > 0.05
+              || m.score !== lastSent.score;
+            /* a quiet player still needs a heartbeat now and then so they count as present */
+            var stale = nowMs - lastSentAt > 5000;
+            if (!changed && !stale) { LZ.NetStats.skips++; return; }
+            lastSent = { pos: m.pos.slice(), score: m.score };
+            lastSentAt = nowMs;
+            var doc = { name: m.name, color: m.color, pos: m.pos, score: m.score, ts: nowMs };
             if (myUid) doc.owner = myUid;
+            LZ.NetStats.writes++;
             meRef.set(doc, { merge: true }).catch(function (e) {
+              LZ.NetStats.refused++;
               if (root.console) root.console.warn('presence refused: ' + (e && e.message));
             });
           } else if (m.t === 'chat') {
