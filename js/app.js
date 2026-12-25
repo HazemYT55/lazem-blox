@@ -227,6 +227,8 @@
     toast((d > 0 ? '+' : '') + d + ' كوينز', 1600);
   }
 
+  var booting = false, restarting = false;
+
   function ensureEngine() {
     if (engine) return engine;
     engine = LZ.Engine.create(els.stage);
@@ -245,7 +247,14 @@
       if (name === 'lose') { toast('خسرت', 2000); log('خسرت', 'err'); endScreen(false); }
       if (name === 'fall') { log('وقعت من العالم — رجعت للنص', 'warn'); }
     };
-    engine.onRestart = function () { run(); };
+    engine.onRestart = function () {
+      /* restart during the first pass would loop forever: skip it and say why */
+      if (booting) { log('تنبيه: restart في أول اللعبة ملوش لازمة', 'warn'); return; }
+      if (restarting) return;
+      restarting = true;
+      /* run it after the current statement/click finishes, so the engine is not rebuilt mid-run */
+      setTimeout(function () { restarting = false; run(); }, 0);
+    };
     /* who is in this room right now: every client reads the same presence list */
     engine.onRoleList = function (cb) {
       var room = currentRoom || 'lobby';
@@ -280,6 +289,11 @@
   }
 
   function run() {
+    booting = true;
+    try { runNow(); } finally { booting = false; }
+  }
+
+  function runNow() {
     ensureEngine();
     if (LZ.Profile && LZ.Profile.applyToEngine) LZ.Profile.applyToEngine();
     clearLog();
