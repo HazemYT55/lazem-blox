@@ -544,8 +544,10 @@
         case 'remove':
           st = { type: 'remove', name: c.str(), line: L.no }; break;
         case 'hide':
+          if (c.isKw('player')) { c.next(); st = { type: 'playerVis', on: false, line: L.no }; break; }
           st = { type: 'hide', name: c.str(), line: L.no }; break;
         case 'show':
+          if (c.isKw('player')) { c.next(); st = { type: 'playerVis', on: true, line: L.no }; break; }
           st = { type: 'show', name: c.str(), line: L.no }; break;
         case 'move':
           var mvName = c.str();

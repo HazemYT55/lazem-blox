@@ -65,7 +65,7 @@
         skin: SKIN[(i * 2) % SKIN.length],
         hair: HAIR[(i * 5) % HAIR.length],
         hat: HAT[(i * 2) % HAT.length],
-        height: 0.82 + ((i * 3) % 5) * 0.06,           /* 0.82 .. 1.06 */
+        height: 1.12 + ((i * 3) % 5) * 0.07,           /* 1.12 .. 1.40 */
         accessory: ACC[(i * 5) % ACC.length],
         accessoryColor: ACCCOL[(i * 3) % ACCCOL.length]
       };
@@ -85,9 +85,9 @@
   var LIST = buildPool(180);
 
   var DEFAULTS = {
-    door: [0, 0, 15],
-    counter: [0, 0, 3.6],
-    bench: [0, 1.2, 9],
+    door: [-6.4, 0, 12.4],
+    counter: [-3.6, 0, 11.2],
+    bench: [3.4, 1.16, 11.6],
     deviceSize: [0.9, 0.16, 1.6],
     deviceColor: '#25304a',
     walkSeconds: 2,

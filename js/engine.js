@@ -572,6 +572,14 @@
       this._reindex();
     },
 
+    /* hide or show the player's own blocky avatar, so a game can look straight
+       at a workbench without a head in the way */
+    setPlayerVisible: function (v) {
+      this.state.playerVisible = !!v;
+      if (this.player.mesh) this.player.mesh.visible = !!v;
+      return this;
+    },
+
     setPartColor: function (name, c) {
       var r = this.parts[name]; if (!r) return;
       r.mat.color = new THREE.Color(c);
@@ -736,7 +744,7 @@
       var sp = this.state.startPos || [0, 0, 0];
       this.player.pos.set(sp[0], sp[1], sp[2]);
       this.player.vel.set(0, 0, 0);
-      this.player.mesh.visible = true;
+      this.player.mesh.visible = this.state.playerVisible !== false;
       this._pushScore();
       this.emit('start', {});
       this._renderOnce();

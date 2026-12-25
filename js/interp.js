@@ -65,7 +65,7 @@
           top.push(st);
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
-                    'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone',
+                    'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone', 'playerVis',
                     'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
           top.push(st);
         }
@@ -203,6 +203,7 @@
           case 'remove': this.engine.removePart(s.name); break;
           case 'hide': this.engine.setVisible(s.name, false); break;
           case 'show': this.engine.setVisible(s.name, true); break;
+          case 'playerVis': if (this.engine.setPlayerVisible) this.engine.setPlayerVisible(s.on); break;
           case 'move': this.engine.movePartBy(s.name, s.delta); break;
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
           case 'teleport': this.engine.teleportPlayer(s.pos); break;
