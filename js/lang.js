@@ -71,7 +71,25 @@
     not: ['not', 'مش'],
     more: ['more', 'اكبر', 'أكبر'],
     less: ['less', 'اصغر', 'أصغر'],
-    than: ['than', 'من']
+    than: ['than', 'من'],
+    tween: ['tween', 'حرّك'],
+    in: ['in', 'في'],
+    respawn: ['respawn', 'ارجع'],
+    kill: ['kill', 'اقتل'],
+    health: ['health', 'صحة'],
+    damage: ['damage', 'ضرر'],
+    spawn: ['spawn', 'ولد'],
+    npc: ['npc', 'شخصية'],
+    walk: ['walk', 'امشي'],
+    hint: ['hint', 'تنبيه'],
+    title: ['title', 'عنوان'],
+    button: ['button', 'زرار'],
+    give: ['give', 'ادي'],
+    take: ['take', 'خد'],
+    coins: ['coins', 'كوينز'],
+    checkpoint: ['checkpoint', 'نقطة'],
+    timer: ['timer', 'مؤقت'],
+    sound: ['sound', 'صوت']
   };
 
   var ALIAS = Object.create(null);
@@ -222,6 +240,7 @@
     }
     if (t.type === 'num') { c.next(); return { type: 'num', value: t.value }; }
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
+    if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health')) { c.next(); return { type: 'var', name: t.value }; }
     if (t.type === 'id') { c.next(); return { type: 'var', name: t.value }; }
     err('مش فاهم القيمة "' + t.value + '"', c.no);
   }
@@ -334,8 +353,11 @@
         case 'if': {
           var lhs = parseExpr(c), cmp = null, tt;
           tt = c.peek();
-          if (tt && tt.type === 'op' && (tt.value === '>' || tt.value === '<' || tt.value === '=')) {
-            c.next(); cmp = tt.value === '=' ? '==' : tt.value;
+          if (tt && tt.type === 'op' && ['>', '<', '=', '>=', '<=', '==', '!='].indexOf(tt.value) >= 0) {
+            c.next(); cmp = (tt.value === '=' || tt.value === '==') ? '==' : tt.value;
+            /* the lexer gives ">" and "=" as two tokens: put ">=" and "<=" back together */
+            var nx = c.peek();
+            if (nx && nx.type === 'op' && nx.value === '=' && (cmp === '>' || cmp === '<')) { c.next(); cmp = cmp + '='; }
           } else if (c.kw('is')) {
             if (c.kw('not')) cmp = '!=';
             else if (c.kw('more')) { c.needKw('than'); cmp = '>'; }
@@ -355,6 +377,81 @@
         }
         case 'say':
           st = { type: 'say', text: c.str(), line: L.no }; break;
+        case 'hint':
+          st = { type: 'hint', text: c.str(), line: L.no }; break;
+        case 'title':
+          st = { type: 'title', text: c.str(), line: L.no }; break;
+        case 'sound':
+          st = { type: 'sound', name: c.str(), line: L.no }; break;
+        case 'tween': {
+          var twName = c.str();
+          c.needKw('to', 'محتاج "to" بعد اسم الجزء');
+          var twPos = [c.num(), c.num(), c.num()];
+          c.needKw('in', 'محتاج "in" وبعدها عدد الثواني');
+          var twSecs = c.num();
+          if (c.isKw('seconds')) c.next();
+          st = { type: 'tween', name: twName, pos: twPos, seconds: twSecs, line: L.no };
+          break;
+        }
+        case 'spin': {
+          var spName = c.str();
+          if (c.isKw('speed')) c.next();
+          st = { type: 'spin', name: spName, value: c.num(), line: L.no };
+          break;
+        }
+        case 'respawn':
+          st = { type: 'respawn', line: L.no }; break;
+        case 'checkpoint':
+          st = { type: 'checkpoint', line: L.no }; break;
+        case 'kill':
+          if (c.isKw('player')) c.next();
+          st = { type: 'kill', line: L.no }; break;
+        case 'health':
+          st = { type: 'health', value: c.num(), line: L.no }; break;
+        case 'damage':
+          st = { type: 'damage', value: c.num(), line: L.no }; break;
+        case 'give': {
+          if (c.isKw('coins')) c.next();
+          st = { type: 'coins', delta: c.num(), line: L.no }; break;
+        }
+        case 'take': {
+          if (c.isKw('coins')) c.next();
+          st = { type: 'coins', delta: -c.num(), line: L.no }; break;
+        }
+        case 'spawn': {
+          var npName = c.str();
+          c.needKw('at', 'محتاج "at" وبعدها المكان');
+          st = { type: 'spawn', name: npName, pos: [c.num(), c.num(), c.num()], line: L.no };
+          break;
+        }
+        case 'npc': {
+          var npcName = c.str();
+          c.needKw('walk', 'محتاج "walk" بعد اسم الشخصية');
+          c.needKw('to', 'محتاج "to" وبعدها المكان');
+          st = { type: 'npcwalk', name: npcName, pos: [c.num(), c.num(), c.num()], line: L.no };
+          break;
+        }
+        case 'timer': {
+          var tSecs = c.num();
+          if (c.isKw('seconds')) c.next();
+          c.needKw('do', 'محتاج "do" في آخر سطر timer');
+          c.end();
+          i++;
+          var tb2 = parseBlock(['end']);
+          if (tb2.stop !== 'end') err('نسيت "end" تقفل الـ timer', L.no);
+          i++;
+          return { type: 'timer', seconds: tSecs, body: tb2.body, line: L.no };
+        }
+        case 'button': {
+          var bLabel = c.str();
+          c.needKw('do', 'محتاج "do" في آخر سطر button');
+          c.end();
+          i++;
+          var bb = parseBlock(['end']);
+          if (bb.stop !== 'end') err('نسيت "end" تقفل الـ button', L.no);
+          i++;
+          return { type: 'button', label: bLabel, body: bb.body, line: L.no };
+        }
         case 'score': {
           var op2 = c.next();
           if (!op2 || op2.type !== 'op' || ['+', '-', '='].indexOf(op2.value) < 0) {

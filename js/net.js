@@ -74,18 +74,29 @@
 
   function FirestoreTransport(room, id, cfg) {
     var onMsg = null, onStat = null, db = null, meRef = null, unsubs = [];
+    var myUid = null;   /* the signed-in guest id: our presence document must be keyed by it */
 
     function status(s, msg) { if (onStat) onStat(s, msg); }
 
     function boot() {
       try {
         db = root.firebase.firestore();
+        var u = root.firebase.auth && root.firebase.auth().currentUser;
+        if (u && u.uid) myUid = u.uid;
         var roomRef = db.collection('rooms').doc(room);
-        meRef = roomRef.collection('players').doc(id);
-        meRef.set({ name: id, color: '#888', pos: [0, 0, 0], score: 0, ts: Date.now() }, { merge: true });
+        meRef = roomRef.collection('players').doc(myUid || id);
+        var first = { name: String(id).slice(0, 14), color: '#888', pos: [0, 0, 0], score: 0, ts: Date.now() };
+        if (myUid) first.owner = myUid;
+        meRef.set(first, { merge: true }).then(function () {
+          root.__lzPresence = 'ok';
+          status('firestore');
+        }).catch(function (e) {
+          root.__lzPresence = 'refused: ' + (e && (e.code || '') + ' ' + (e.message || e));
+          status('error', 'السيرفر رفض حفظ حضورك. اللعب الأونلاين محتاج إذن الكتابة في قاعدة البيانات.');
+        });
         unsubs.push(roomRef.collection('players').onSnapshot(function (snap) {
           snap.docChanges().forEach(function (ch) {
-            if (ch.doc.id === id) return;
+            if (ch.doc.id === (myUid || id)) return;
             if (ch.type === 'removed') { if (onMsg) onMsg({ t: 'bye', id: ch.doc.id }); return; }
             var v = ch.doc.data() || {};
             if (onMsg) onMsg({ t: 'state', id: ch.doc.id, name: v.name, color: v.color, pos: v.pos, score: v.score });
@@ -98,7 +109,6 @@
             if (onMsg) onMsg({ t: 'chat', id: v.id, name: v.name, text: v.text, ts: v.ts });
           });
         }));
-        status('firestore');
       } catch (e) {
         status('error', e.message);
       }
@@ -125,7 +135,11 @@
         if (!meRef || !db) return;
         try {
           if (m.t === 'state') {
-            meRef.set({ name: m.name, color: m.color, pos: m.pos, score: m.score, ts: Date.now() }, { merge: true });
+            var doc = { name: m.name, color: m.color, pos: m.pos, score: m.score, ts: Date.now() };
+            if (myUid) doc.owner = myUid;
+            meRef.set(doc, { merge: true }).catch(function (e) {
+              if (root.console) root.console.warn('presence refused: ' + (e && e.message));
+            });
           } else if (m.t === 'chat') {
             db.collection('rooms').doc(room).collection('chat').add({ id: m.id, name: m.name, text: m.text, ts: Date.now() });
           }
@@ -305,6 +319,9 @@
   function newId() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   LZ.Store = {
+    /* the raw handle, for the few features that read rooms directly (lobbies, presence) */
+    db: function (cb) { storeDb(cb); },
+
     available: function () {
       var c = root.LZ_FIREBASE_CONFIG;
       return !!(c && c.projectId);

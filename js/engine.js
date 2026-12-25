@@ -200,6 +200,67 @@
       this.scene.add(group);
     },
 
+    /* paint the blocky avatar with the colours and hair he chose on his profile */
+    avatarLook: function (look) {
+      if (!look || !this.player || !this.player.limbs) return;
+      var l = this.player.limbs;
+      function paint(target, hex) {
+        if (!target || !hex) return;
+        var m = target.isMesh ? target : (target.children && target.children[0]);
+        if (m && m.material && m.material.color) m.material.color.set(hex);
+      }
+      paint(l.head, look.body);
+      paint(l.torso, look.shirt);
+      paint(l.armL, look.shirt);
+      paint(l.armR, look.shirt);
+      paint(l.legL, look.pants);
+      paint(l.legR, look.pants);
+
+      if (this._avatarExtra) {
+        this.player.mesh.remove(this._avatarExtra);
+        this._avatarExtra = null;
+      }
+      var extra = new THREE.Group();
+      function box(w, h, d, color, x, y, z) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        extra.add(m);
+        return m;
+      }
+      /* head sits at y 4.6, 1.2 tall */
+      if (look.hair === 'short') box(1.26, 0.2, 1.26, look.hairColor || '#1b1f27', 0, 5.28, 0);
+      else if (look.hair === 'spiky') {
+        box(1.26, 0.16, 1.26, look.hairColor || '#1b1f27', 0, 5.24, 0);
+        box(0.22, 0.3, 0.22, look.hairColor || '#1b1f27', -0.34, 5.42, -0.2);
+        box(0.22, 0.34, 0.22, look.hairColor || '#1b1f27', 0, 5.44, 0.1);
+        box(0.22, 0.3, 0.22, look.hairColor || '#1b1f27', 0.34, 5.42, -0.1);
+      } else if (look.hair === 'long') {
+        box(1.26, 0.2, 1.26, look.hairColor || '#1b1f27', 0, 5.28, 0);
+        box(1.26, 1.1, 0.22, look.hairColor || '#1b1f27', 0, 4.62, -0.62);
+        box(0.22, 0.9, 1.2, look.hairColor || '#1b1f27', -0.62, 4.66, 0);
+        box(0.22, 0.9, 1.2, look.hairColor || '#1b1f27', 0.62, 4.66, 0);
+      }
+      if (look.hat === 'cap') {
+        box(1.3, 0.2, 1.3, '#e2504a', 0, 5.32, 0);
+        box(1.2, 0.12, 0.5, '#c23f39', 0, 5.24, 0.78);
+      } else if (look.hat === 'beanie') {
+        box(1.28, 0.34, 1.28, '#2f6df6', 0, 5.36, 0);
+      } else if (look.hat === 'crown') {
+        box(1.2, 0.18, 1.2, '#f2c14e', 0, 5.32, 0);
+        box(0.2, 0.34, 0.2, '#f2c14e', -0.4, 5.52, 0);
+        box(0.2, 0.42, 0.2, '#f2c14e', 0, 5.56, 0);
+        box(0.2, 0.34, 0.2, '#f2c14e', 0.4, 5.52, 0);
+      }
+      if (look.acc === 'glasses') box(1.05, 0.16, 0.08, '#1b1f27', 0, 4.78, 0.62);
+      else if (look.acc === 'scarf') box(1.4, 0.22, 1.15, '#2fa84f', 0, 4.06, 0);
+      else if (look.acc === 'bag') box(0.9, 1.2, 0.36, '#8b5a2b', 0, 3.0, -0.72);
+
+      this.player.mesh.add(extra);
+      this._avatarExtra = extra;
+      this._renderOnce();
+    },
+
     _buildClouds: function () {
       var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
       for (var i = 0; i < 7; i++) {
@@ -439,6 +500,43 @@
       if (this.onEvent) this.onEvent(name, payload);
     },
     say: function (text) { if (this.onSay) this.onSay(text); },
+    hint: function (text) { if (this.onHint) this.onHint(text); else if (this.onSay) this.onSay(text); },
+    title: function (text) { if (this.onTitle) this.onTitle(text); },
+    sound: function (name) { if (this.onSound) this.onSound(name); },
+    showButton: function (label, fn) { if (this.onButton) this.onButton(label, fn); },
+
+    /* a part glides to a point over N seconds */
+    tweenPart: function (name, to, secs) {
+      var r = this.parts[name]; if (!r) return;
+      this.tweens = this.tweens || [];
+      this.tweens.push({ name: name, from: r.pos.clone(), to: new THREE.Vector3(to[0], to[1], to[2]),
+                         t: 0, dur: Math.max(0.05, Number(secs) || 1) });
+    },
+    spinPart: function (name, speed) {
+      var r = this.parts[name]; if (!r) return;
+      r.spin = Number(speed) || 0;
+    },
+    spawnNpc: function (name, pos) {
+      if (this.parts[name]) return this.parts[name];
+      return this.addPart({ partType: 'box', name: name, pos: pos, size: [1, 1.6, 1], color: '#c2703a' });
+    },
+    coins: function (delta) { if (this.onCoins) this.onCoins(Number(delta) || 0); },
+    setHealth: function (n) { this.state.health = Math.max(0, Number(n) || 0); if (this.onHealth) this.onHealth(this.state.health); },
+    damage: function (n) {
+      var base = (this.state.health === undefined ? 100 : this.state.health);
+      this.setHealth(base - (Number(n) || 0));
+      if (this.state.health <= 0) this.lose();
+    },
+    checkpoint: function () {
+      this.state.checkpoint = [this.player.pos.x, this.player.pos.y, this.player.pos.z];
+      if (this.onSay) this.onSay('نقطة حفظ');
+    },
+    respawn: function () {
+      var p = this.state.checkpoint || this.state.start || [0, 2, 0];
+      this.player.pos.set(p[0], p[1], p[2]);
+      this.player.vel.set(0, 0, 0);
+    },
+    killPlayer: function () { this.respawn(); },
 
     _pushScore: function () { if (this.onScore) this.onScore(this.state.score, this.state.goal); },
     setScore: function (n) { this.state.score = n; this._pushScore(); },
@@ -519,6 +617,21 @@
       var st = this.state, p = this.player;
       this.animTime += dt;
       if (st.boostUntil && performance.now() > st.boostUntil) { st.boostFactor = 1; st.boostUntil = 0; }
+
+      if (this.tweens && this.tweens.length) {
+        for (var twi = this.tweens.length - 1; twi >= 0; twi--) {
+          var TW = this.tweens[twi], TRec = this.parts[TW.name];
+          if (!TRec) { this.tweens.splice(twi, 1); continue; }
+          TW.t += dt;
+          var kTw = Math.min(1, TW.t / TW.dur);
+          TRec.pos.x = TW.from.x + (TW.to.x - TW.from.x) * kTw;
+          TRec.pos.y = TW.from.y + (TW.to.y - TW.from.y) * kTw;
+          TRec.pos.z = TW.from.z + (TW.to.z - TW.from.z) * kTw;
+          TRec.baseY = TRec.pos.y;
+          TRec.group.position.copy(TRec.pos);
+          if (kTw >= 1) this.tweens.splice(twi, 1);
+        }
+      }
 
       for (var i = 0; i < this.triggers.length; i++) {
         var tr = this.triggers[i];

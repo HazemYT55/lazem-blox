@@ -143,10 +143,100 @@
 
   /* ---------------- engine + run ---------------- */
 
+
+  /* ---------------- on-screen helpers for the language ---------------- */
+
+  var lzTitleTimer = null;
+  function bigTitle(text) {
+    var box = document.getElementById('lzBigTitle');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lzBigTitle';
+      box.className = 'lz-bigtitle';
+      document.body.appendChild(box);
+    }
+    box.textContent = String(text || '');
+    box.classList.add('show');
+    clearTimeout(lzTitleTimer);
+    lzTitleTimer = setTimeout(function () { box.classList.remove('show'); }, 2200);
+  }
+
+  function addGameButton(label, fn) {
+    var box = document.getElementById('lzButtons');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lzButtons';
+      box.className = 'lz-buttons';
+      document.body.appendChild(box);
+    }
+    var b = document.createElement('button');
+    b.className = 'btn lz-gbtn';
+    b.textContent = String(label || 'زرار');
+    b.onclick = function () { try { fn(); } catch (e) { log('خطأ في الزرار: ' + e.message, 'err'); } };
+    box.appendChild(b);
+  }
+
+  function clearGameButtons() {
+    var box = document.getElementById('lzButtons');
+    if (box) box.innerHTML = '';
+    var t = document.getElementById('lzBigTitle');
+    if (t) t.classList.remove('show');
+  }
+
+  function showHealth(n) {
+    var chip = document.getElementById('lzHealth');
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = 'lzHealth';
+      chip.className = 'lz-health';
+      document.body.appendChild(chip);
+    }
+    chip.textContent = '❤ ' + n;
+    chip.classList.add('show');
+  }
+
+  /* a short generated tone: no music, no files */
+  var lzAudio = null;
+  function beep(kind) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!lzAudio) lzAudio = new AC();
+      var now = lzAudio.currentTime;
+      var tones = { beep: [880, 0.12], coin: [1180, 0.09], win: [660, 0.1], lose: [220, 0.22], jump: [520, 0.08] };
+      var t = tones[kind] || tones.beep;
+      var osc = lzAudio.createOscillator(), g = lzAudio.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(t[0], now);
+      if (kind === 'win') osc.frequency.linearRampToValueAtTime(t[0] * 1.6, now + t[1]);
+      if (kind === 'lose') osc.frequency.linearRampToValueAtTime(t[0] * 0.6, now + t[1]);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + t[1]);
+      osc.connect(g); g.connect(lzAudio.destination);
+      osc.start(now); osc.stop(now + t[1] + 0.02);
+    } catch (e) { /* no sound, no problem */ }
+  }
+
+  function addCoins(delta) {
+    var d = Math.round(Number(delta) || 0);
+    if (!d) return;
+    var p = LZ.Profile.load();
+    p.coins = Math.max(0, (p.coins || 0) + d);
+    LZ.Profile.save();
+    if (interp) interp.coins = p.coins;
+    toast((d > 0 ? '+' : '') + d + ' كوينز', 1600);
+  }
+
   function ensureEngine() {
     if (engine) return engine;
     engine = LZ.Engine.create(els.stage);
     engine.onSay = function (t) { toast(t); log('say: ' + t, 'info'); };
+    engine.onHint = function (t) { toast(t, 1400); log('hint: ' + t, 'info'); };
+    engine.onTitle = function (t) { bigTitle(t); log('title: ' + t, 'info'); };
+    engine.onButton = function (label, fn) { addGameButton(label, fn); };
+    engine.onSound = function (name) { beep(String(name || 'beep')); };
+    engine.onCoins = function (d) { addCoins(d); };
+    engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
     engine.onScore = function (s, g) {
       els.hudScore.textContent = 'النقاط ' + s + ' / ' + (g || '∞');
     };
@@ -173,6 +263,7 @@
 
   function run() {
     ensureEngine();
+    if (LZ.Profile && LZ.Profile.applyToEngine) LZ.Profile.applyToEngine();
     clearLog();
     var code = els.code.value;
     var ast;
@@ -189,7 +280,10 @@
 
     engine.stop();
     engine.clearWorld();
+    clearGameButtons();
     interp = LZ.Interp.create(engine);
+    interp.coins = LZ.Profile.load().coins || 0;
+    interp.health = 100;
     var res = interp.run(ast);
     if (!res.ok) res.errors.forEach(function (e) { log('خطأ: ' + e, 'err'); });
 
@@ -294,6 +388,16 @@
     if (autoplay) run();
   }
 
+  /* playing a built-in game the way a player plays it: full screen, no code in sight */
+  function playExample(ex) {
+    current = { id: null, title: ex.title, tag: TAGS[ex.id] || '' };
+    els.gameTitle.textContent = ex.title;
+    setCode(ex.code);
+    show('create');
+    enterPlayMode({ title: ex.title, author: 'Lazem-blox', plays: null });
+    run();
+  }
+
   function renderFeature() {
     var ex = LZ.Examples[0];
     els.featureCard.innerHTML =
@@ -345,6 +449,7 @@
   }
 
   function renderMine() {
+    if (LZ.Discover) { LZ.Discover.renderMine(); return; }
     var mine = loadGames();
     els.myGrid.innerHTML = '';
     mine.forEach(function (g) {
@@ -376,6 +481,8 @@
   }
 
   function renderHome() {
+    /* the Roblox-style discovery page owns the home when it is loaded */
+    if (LZ.Discover) { LZ.Discover.render(); return; }
     renderFeature();
     renderChips();
     renderGrid();
@@ -437,6 +544,7 @@
   }
 
   function renderCommunity() {
+    if (LZ.Discover) { LZ.Discover.renderCommunity(); return; }
     if (!els.communityGrid) return;
     els.communityNote.textContent = '';
     if (!LZ.Store.available()) {
@@ -611,6 +719,11 @@
     }
   }
 
+  var frBtn = document.getElementById('friendsBtn');
+  if (frBtn) frBtn.onclick = function () { if (LZ.Friends) LZ.Friends.open(); };
+  if (LZ.Friends) { LZ.Friends.start(); }
+  if (LZ.Profile && LZ.Profile.pullServer) LZ.Profile.pullServer();
+
   net.on('status', function (s, msg) { setBadge(s, msg); });
   net.on('peer', function (id, name, color) {
     ensureEngine();
@@ -626,6 +739,33 @@
     els.chatLog.appendChild(d);
     els.chatLog.scrollTop = els.chatLog.scrollHeight;
   });
+
+  /* A game is a session, like Roblox: pressing Play drops you in with anyone else who is
+     playing the same game. The room code is still the mechanism underneath - it is just
+     derived from the game instead of being something the player has to type. */
+  var currentRoom = null;
+
+  function sessionRoom(key) {
+    var s = String(key || 'lobby'), h = 0;
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
+    return 's' + h.toString(36).slice(0, 7);
+  }
+
+  function joinSessionName(room) {
+    var name = localStorage.getItem('lz.name') || 'لاعب';
+    var chk = LZ.Safety.checkName(name);
+    if (chk.ok) name = chk.name;
+    if (netOn && currentRoom === room) return room;
+    if (netOn) { try { net.disconnect(); } catch (e) { /* ignore */ } }
+    net.connect({ room: room, name: name });
+    netOn = true;
+    currentRoom = room;
+    if (els.chatBox) els.chatBox.classList.remove('hidden');
+    log('دخلت السيرفر: ' + room, 'ok');
+    return room;
+  }
+
+  function joinSession(key) { return joinSessionName(sessionRoom(key)); }
 
   function openRoom() {
     var savedName = localStorage.getItem('lz.name') || 'لاعب';
@@ -721,7 +861,7 @@
     if (!document.fullscreenElement) el.requestFullscreen && el.requestFullscreen();
     else document.exitFullscreen && document.exitFullscreen();
   };
-  els.roomBtn.onclick = openRoom;
+  if (els.roomBtn) els.roomBtn.onclick = openRoom;   /* no room button in the bar any more */
   els.publishBtn.onclick = openPublish;
   els.playExit.onclick = function () { exitPlayMode(true); };
   els.refreshCommunity.onclick = renderCommunity;
@@ -759,11 +899,35 @@
   routeHash();
   log('Lazem-blox جاهزة. اللغة: ' + LZ.Lang.META.name + ' ' + LZ.Lang.META.version, 'ok');
 
+  function openMine(id, autoplay) {
+    var g = loadGames().filter(function (x) { return x.id === id; })[0];
+    if (!g) return false;
+    current = { id: g.id, title: g.title, tag: 'لعبتي' };
+    els.gameTitle.textContent = g.title;
+    setCode(g.code);
+    show('create');
+    if (autoplay) run();
+    return true;
+  }
+
+  function newGame() {
+    current = { id: null, title: 'لعبة جديدة', tag: '' };
+    els.gameTitle.textContent = 'لعبة جديدة';
+    setCode(LZ.Examples[4].code);
+    show('create');
+  }
+
   window.LZApp = {
     run: run, stop: stop, engine: function () { return engine; },
+    openExample: openExample, openMine: openMine, newGame: newGame, show: show, toast: toast,
+    playExample: playExample,
+    joinSession: joinSession, joinSessionName: joinSessionName, sessionRoom: sessionRoom,
+    openModal: openModal, closeModal: function () { els.modal.classList.add('hidden'); },
+    myGames: loadGames,
     parse: function (src) { return LZ.Lang.parse(src); },
     play: playPublished, exitPlay: exitPlayMode, publish: openPublish,
     community: renderCommunity, playMode: function () { return playMode; },
+    currentRoom: function () { return currentRoom; },
     touchPad: function () { return touchPad; }
   };
 })();

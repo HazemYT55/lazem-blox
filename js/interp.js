@@ -53,7 +53,14 @@
         else if (st.type === 'every') {
           var body = st.body;
           this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: body });
-        } else if (['say', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport', 'win', 'lose', 'restart', 'boost', 'if'].indexOf(st.type) >= 0) {
+        } else if (st.type === 'timer') {
+          this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: st.body, once: true });
+        } else if (st.type === 'button') {
+          var self2 = this;
+          if (this.engine.showButton) this.engine.showButton(st.label, function () { self2.execBlock(st.body); });
+        } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
+                    'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
+                    'health', 'damage', 'coins', 'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
           top.push(st);
         }
       }
@@ -86,6 +93,7 @@
         while (t.acc >= t.every) {
           t.acc -= t.every;
           this.execBlock(t.body, {});
+          if (t.once) { this.timers.splice(i, 1); i--; break; }
         }
       }
     },
@@ -93,7 +101,12 @@
     evalExpr: function (e) {
       if (!e) return 0;
       if (e.type === 'num') return e.value;
-      if (e.type === 'var') return e.name === 'score' ? this.score : (this.vars[e.name] || 0);
+      if (e.type === 'var') {
+        if (e.name === 'score') return this.score;
+        if (e.name === 'coins') return this.coins || 0;
+        if (e.name === 'health') return this.health || 0;
+        return this.vars[e.name] || 0;
+      }
       if (e.type === 'bin') {
         var a = this.evalExpr(e.left), b = this.evalExpr(e.right);
         if (e.op === '+') return a + b;
@@ -120,6 +133,35 @@
       try {
         switch (s.type) {
           case 'say': this.engine.say(s.text); break;
+          case 'button': {
+            var self3 = this;
+            if (this.engine.showButton) this.engine.showButton(s.label, function () { self3.execBlock(s.body); });
+            break;
+          }
+          case 'timer':
+            this.timers.push({ every: Math.max(0.1, s.seconds), acc: 0, body: s.body, once: true });
+            break;
+          case 'hint': if (this.engine.hint) this.engine.hint(s.text); break;
+          case 'title': if (this.engine.title) this.engine.title(s.text); break;
+          case 'sound': if (this.engine.sound) this.engine.sound(s.name); break;
+          case 'tween': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, s.seconds); break;
+          case 'spin': if (this.engine.spinPart) this.engine.spinPart(s.name, s.value); break;
+          case 'respawn': if (this.engine.respawn) this.engine.respawn(); break;
+          case 'checkpoint': if (this.engine.checkpoint) this.engine.checkpoint(); break;
+          case 'kill': if (this.engine.killPlayer) this.engine.killPlayer(); break;
+          case 'health':
+            if (this.engine.setHealth) this.engine.setHealth(s.value);
+            this.health = s.value;
+            break;
+          case 'damage':
+            if (this.engine.damage) this.engine.damage(s.value);
+            this.health = Math.max(0, (this.health || 100) - s.value);
+            break;
+          case 'coins':
+            if (this.engine.coins) this.engine.coins(s.delta);
+            break;
+          case 'spawn': if (this.engine.spawnNpc) this.engine.spawnNpc(s.name, s.pos); break;
+          case 'npcwalk': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, 2); break;
           case 'score': {
             var v = this.evalExpr(s.expr);
             if (s.op === '+') this.setScore(this.score + v);
