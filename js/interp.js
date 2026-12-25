@@ -37,7 +37,7 @@
         else if (s.type === 'jump') this.engine.setJump(s.value);
         else if (s.type === 'goal') this.engine.setGoal(s.value);
         else if (s.type === 'start') this.engine.setPlayerStart(s.pos);
-        else if (s.type === 'camera') this.engine.setCameraMode(s.mode);
+        else if (s.type === 'camera') this.engine.setCameraMode(s.mode, s.pos, s.look);
       }
       // pass 2: parts
       for (var j = 0; j < ast.statements.length; j++) {
@@ -65,7 +65,8 @@
           top.push(st);
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
-                    'health', 'damage', 'coins', 'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
+                    'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone',
+                    'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
           top.push(st);
         }
       }
@@ -79,6 +80,9 @@
       var handler = function (payload) { self.execBlock(body, payload); };
       if (ev.kind === 'start') this.engine.on('start', handler);
       else if (ev.kind === 'touch') this.engine.on('touch:' + ev.name, handler);
+      else if (ev.kind === 'clickname') this.engine.on('click:' + ev.name, handler);
+      else if (ev.kind === 'drag') this.engine.on('drag:' + ev.name, handler);
+      else if (ev.kind === 'clean') this.engine.on('clean:' + ev.name, handler);
       else if (ev.kind === 'click') this.engine.on('click', handler);
       else if (ev.kind === 'jump') this.engine.on('jump', handler);
       else if (ev.kind === 'fall') this.engine.on('fall', handler);
@@ -111,6 +115,7 @@
         if (e.name === 'score') return this.score;
         if (e.name === 'coins') return this.coins || 0;
         if (e.name === 'health') return this.health || 0;
+        if (e.name === 'spares') return this.spares || 0;
         return this.vars[e.name] || 0;
       }
       if (e.type === 'bin') {
@@ -172,6 +177,19 @@
             break;
           case 'coins':
             if (this.engine.coins) this.engine.coins(s.delta);
+            break;
+          case 'spares':
+            this.spares = Math.max(0, (this.spares || 0) + s.delta);
+            if (this.engine.setSpares) this.engine.setSpares(this.spares);
+            break;
+          case 'dirt':
+            if (this.engine.setDirt) this.engine.setDirt(s.name, s.value);
+            break;
+          case 'customers':
+            if (root.LZ && LZ.Customers) this.engine.__shop = LZ.Customers.start(this.engine);
+            break;
+          case 'customersdone':
+            if (this.engine.__shop) this.engine.__shop.jobDone(true);
             break;
           case 'spawn': if (this.engine.spawnNpc) this.engine.spawnNpc(s.name, s.pos); break;
           case 'npcwalk': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, 2); break;

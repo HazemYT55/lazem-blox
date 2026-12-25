@@ -48,9 +48,9 @@
   var THUMB_BY_TAG = {
     'جمع': 'thumbs/coins.png', 'باركور': 'thumbs/parkour.png',
     'دوس': 'thumbs/clicker.png', 'متاهة': 'thumbs/maze.png',
-    'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png'
+    'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png', 'تصليح': 'thumbs/repair.png'
   };
-  var PUB_TAGS = ['جمع', 'باركور', 'دوس', 'متاهة', 'قتال', 'من الصفر'];
+  var PUB_TAGS = ['جمع', 'باركور', 'دوس', 'متاهة', 'قتال', 'تصليح', 'من الصفر'];
   var TAGS = {
     'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر'
   };
@@ -275,6 +275,7 @@
     engine.onAuthority = function (isAuth) { if (interp) interp.isAuthority = isAuth; };
     engine.onError = function (e) { log('خطأ وقت التشغيل: ' + e.message, 'err'); };
     engine.onTick = function (dt) {
+      if (engine.__shop) engine.__shop.tick(dt);
       if (netOn && net.transport) {
         var now = performance.now();
         if (now - lastPush > 80) {

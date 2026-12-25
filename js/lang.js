@@ -21,7 +21,8 @@
     coin: ['coin', 'عملة', 'عمله'],
     wall: ['wall', 'حيطة', 'جدار'],
     platform: ['platform', 'منصة', 'بلاطة'],
-    tree: ['tree', 'شجرة']
+    tree: ['tree', 'شجرة'],
+    person: ['person', 'شخص']
   };
 
   var KW = {
@@ -99,7 +100,13 @@
     rotate: ['rotate', 'لف'],
     roles: ['roles', 'الأدوار'],
     auto: ['auto', 'تلقائي'],
-    ends: ['ends', 'خلصت']
+    ends: ['ends', 'خلصت'],
+    drags: ['drags', 'drag', 'يفرك', 'افرك'],
+    dirt: ['dirt', 'وسخ'],
+    clean: ['clean', 'نضيف'],
+    spare: ['spare', 'spares', 'سبير', 'قطع_غيار'],
+    customers: ['customers', 'عملاء', 'الزباين'],
+    done: ['done', 'تم']
   };
 
   var ALIAS = Object.create(null);
@@ -254,7 +261,7 @@
     }
     if (t.type === 'num') { c.next(); return { type: 'num', value: t.value }; }
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
-    if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health')) { c.next(); return { type: 'var', name: t.value }; }
+    if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health' || t.value === 'spare')) { c.next(); return { type: 'var', name: t.value === 'spare' ? 'spares' : t.value }; }
     if (t.type === 'id') { c.next(); return { type: 'var', name: t.value }; }
     err('مش فاهم القيمة "' + t.value + '"', c.no);
   }
@@ -306,7 +313,12 @@
           if (mode === 'تابع' || mode === 'خلف') mode = 'follow';
           if (mode === 'فوق' || mode === 'علوي') mode = 'top';
           if (['follow', 'top', 'fixed'].indexOf(mode) < 0) err('نوع كاميرا مش معروف: ' + t.value + ' (follow / top / fixed)', L.no);
-          st = { type: 'camera', mode: mode, line: L.no }; break;
+          var cpos = null, clook = null;
+          if (!c.done() && c.peek().type === 'num') {
+            cpos = [c.num(), c.num(), c.num()];
+            if (!c.done() && c.peek().type === 'num') clook = [c.num(), c.num(), c.num()];
+          }
+          st = { type: 'camera', mode: mode, pos: cpos, look: clook, line: L.no }; break;
         }
         case 'part': {
           var pt = c.next();
@@ -332,11 +344,16 @@
           if (c.kw('start')) ev = { kind: 'start' };
           else if (c.kw('player')) {
             if (c.kw('touches')) ev = { kind: 'touch', name: c.str() };
-            else if (c.kw('clicks')) ev = { kind: 'click' };
+            else if (c.kw('clicks')) {
+              /* clicks alone = anywhere; clicks "name" = that shape only */
+              ev = (c.peek() && c.peek().type === 'str') ? { kind: 'clickname', name: c.str() } : { kind: 'click' };
+            }
+            else if (c.kw('drags')) ev = { kind: 'drag', name: c.str() };
             else if (c.kw('jumps')) ev = { kind: 'jump' };
             else if (c.kw('falls')) ev = { kind: 'fall' };
-            else err('بعد "player" محتاج: touches / clicks / jumps / falls', L.no);
-          } else if (c.kw('round')) {
+            else err('بعد "player" محتاج: touches / clicks / drags / jumps / falls', L.no);
+          }
+          else if (c.kw('clean')) ev = { kind: 'clean', name: c.str() }; else if (c.kw('round')) {
             c.needKw('ends', 'محتاج "ends" بعد round');
             ev = { kind: 'roundend' };
           } else if (c.kw('score')) {
@@ -462,12 +479,25 @@
         case 'damage':
           st = { type: 'damage', value: c.num(), line: L.no }; break;
         case 'give': {
+          if (c.isKw('spare')) { c.next(); st = { type: 'spares', delta: c.num(), line: L.no }; break; }
           if (c.isKw('coins')) c.next();
           st = { type: 'coins', delta: c.num(), line: L.no }; break;
         }
         case 'take': {
+          if (c.isKw('spare')) { c.next(); st = { type: 'spares', delta: -c.num(), line: L.no }; break; }
           if (c.isKw('coins')) c.next();
           st = { type: 'coins', delta: -c.num(), line: L.no }; break;
+        }
+        case 'customers': {
+          var cdone = false;
+          if (c.kw('done')) cdone = true;
+          st = cdone ? { type: 'customersdone', line: L.no } : { type: 'customers', line: L.no };
+          break;
+        }
+        case 'dirt': {
+          var dName = c.str();
+          st = { type: 'dirt', name: dName, value: c.num(), line: L.no };
+          break;
         }
         case 'spawn': {
           var npName = c.str();

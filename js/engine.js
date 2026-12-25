@@ -333,13 +333,76 @@
       root.addEventListener('mouseup', function (e) {
         if (!self.dragging) return;
         self.dragging = false;
-        if (self.dragMoved < 6 && self.state.running) self.emit('click', {});
+        if (self.dragMoved < 6 && self.state.running) {
+          /* a click that landed on a shape also fires click:<name> */
+          var hit = self._pickAt(e.clientX, e.clientY);
+          if (hit) self.emit('click:' + hit, { name: hit });
+          self.emit('click', {});
+        }
       });
       root.addEventListener('mousemove', function (e) {
         if (!self.dragging) return;
         self.yaw -= e.movementX * 0.005;
         self.dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY);
+        /* dragging over a shape rubs it: drag:<name>, at most every 70ms */
+        if (!self.state.running) return;
+        var now = Date.now();
+        if (self._lastDragAt && now - self._lastDragAt < 70) return;
+        var name = self._pickAt(e.clientX, e.clientY);
+        if (!name) return;
+        self._lastDragAt = now;
+        self.rubPart(name);
+        self.emit('drag:' + name, { name: name });
       });
+    },
+
+    /* which shape is under the pointer, if any */
+    _pickAt: function (clientX, clientY) {
+      if (!root.THREE) return null;
+      if (!this._ray) { this._ray = new THREE.Raycaster(); this._pointer = new THREE.Vector2(); }
+      var rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      this._pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      this._pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      this._ray.setFromCamera(this._pointer, this.camera);
+      var hits = this._ray.intersectObjects(this.world.children, true);
+      for (var i = 0; i < hits.length; i++) {
+        var o = hits[i].object;
+        while (o) {
+          if (o.userData && o.userData.partName) {
+            var rec = this.parts[o.userData.partName];
+            if (rec && rec.group.visible) return rec.name;
+            break;
+          }
+          o = o.parent;
+        }
+      }
+      return null;
+    },
+
+    /* dirt on a shape: N rubs to clean it. A dirty shape is tinted and says so. */
+    setDirt: function (name, n) {
+      var r = this.parts[name]; if (!r) return;
+      r.dirt = Math.max(0, Math.round(Number(n) || 0));
+      this._applyDirt(r);
+    },
+    _applyDirt: function (r) {
+      if (!r.mat) return;
+      if (!r.baseColor) r.baseColor = r.mat.color.getHex();
+      if (r.dirt > 0) r.mat.color.setHex(0x8a7f6a);
+      else r.mat.color.setHex(r.baseColor);
+    },
+    rubPart: function (name) {
+      var r = this.parts[name]; if (!r) return;
+      if (!r.dirt) return;
+      r.dirt -= 1;
+      this._applyDirt(r);
+      if (r.dirt <= 0) { r.dirt = 0; this.emit('clean:' + name, { name: name }); }
+    },
+
+    setSpares: function (n) {
+      this.state.spares = Math.max(0, Math.round(Number(n) || 0));
+      if (this.onSpares) this.onSpares(this.state.spares);
     },
 
     _tryJump: function () {
@@ -383,7 +446,11 @@
     setJump: function (j) { this.state.jumpPower = j; },
     setGoal: function (n) { this.state.goal = n; this._pushScore(); },
     setPlayerStart: function (p) { this.state.startPos = p; },
-    setCameraMode: function (m) { this.state.cameraMode = m; },
+    setCameraMode: function (m, pos, look) {
+      this.state.cameraMode = m;
+      this.state.cameraPos = pos || null;
+      this.state.cameraLook = look || null;
+    },
 
     _partSize: function (type, size) {
       if (size) return size;
@@ -391,6 +458,7 @@
         case 'box': return [1, 1, 1];
         case 'wall': return [6, 4, 0.6];
         case 'platform': return [6, 0.5, 6];
+        case 'person': return [0.9, 1.85, 0.6];
         case 'coin': return [0.9, 0.9, 0.9];
         case 'ball': return [1, 1, 1];
         case 'tree': return [1.6, 3.2, 1.6];
@@ -412,6 +480,52 @@
         mesh.rotation.x = Math.PI / 2;
       } else if (p.partType === 'ball') {
         mesh = new THREE.Mesh(new THREE.SphereGeometry(size[0] / 2, 20, 14), mat);
+      } else if (p.partType === 'person') {
+        /* a blocky person; look = {shirt, trousers, skin, hair, hat, height, accessory} */
+        var look = p.look || {};
+        var h = Number(look.height) || 1;
+        var shirtMat = new THREE.MeshLambertMaterial({ color: look.shirt || color });
+        var trouserMat = new THREE.MeshLambertMaterial({ color: look.trousers || 0x2b3242 });
+        var skinMat = new THREE.MeshLambertMaterial({ color: look.skin || 0xe8c39e });
+        var torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.34), shirtMat);
+        torso.position.y = 0.92 * h; torso.castShadow = true; group.add(torso);
+        var head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
+        head.position.y = 1.52 * h; head.castShadow = true; group.add(head);
+        if (look.hat === 'cap') {
+          var cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.5),
+            new THREE.MeshLambertMaterial({ color: look.hair || 0x25304a }));
+          cap.position.set(0, 1.76 * h, -0.04); cap.castShadow = true; group.add(cap);
+        } else if (look.hat !== 'none') {
+          var hair = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.44),
+            new THREE.MeshLambertMaterial({ color: look.hair || 0x2a2118 }));
+          hair.position.y = 1.74 * h; hair.castShadow = true; group.add(hair);
+        }
+        var armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), shirtMat);
+        armL.position.set(-0.39, 0.94 * h, 0); armL.castShadow = true; group.add(armL);
+        var armR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), shirtMat);
+        armR.position.set(0.39, 0.94 * h, 0); armR.castShadow = true; group.add(armR);
+        var legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6 * h, 0.22), trouserMat);
+        legL.position.set(-0.16, 0.3 * h, 0); legL.castShadow = true; group.add(legL);
+        var legR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6 * h, 0.22), trouserMat);
+        legR.position.set(0.16, 0.3 * h, 0); legR.castShadow = true; group.add(legR);
+        if (look.accessory === 'backpack') {
+          var bp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.22),
+            new THREE.MeshLambertMaterial({ color: look.accessoryColor || 0x8b5a2b }));
+          bp.position.set(0, 1.0 * h, 0.26); bp.castShadow = true; group.add(bp);
+        } else if (look.accessory === 'bag') {
+          var bag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.18),
+            new THREE.MeshLambertMaterial({ color: look.accessoryColor || 0x6b4b2a }));
+          bag.position.set(0.42, 0.7 * h, 0); bag.castShadow = true; group.add(bag);
+        } else if (look.accessory === 'headphones') {
+          var band = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.12),
+            new THREE.MeshLambertMaterial({ color: look.accessoryColor || 0x1d2430 }));
+          band.position.y = 1.78 * h; band.castShadow = true; group.add(band);
+          var earL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.16),
+            new THREE.MeshLambertMaterial({ color: look.accessoryColor || 0x1d2430 }));
+          earL.position.set(-0.26, 1.56 * h, 0); group.add(earL);
+          var earR = earL.clone(); earR.position.x = 0.26; group.add(earR);
+        }
+        mesh = null;
       } else if (p.partType === 'tree') {
         var trunk = new THREE.Mesh(new THREE.BoxGeometry(0.35, size[1] * 0.55, 0.35),
           new THREE.MeshLambertMaterial({ color: 0x6b4b2a }));
@@ -427,6 +541,7 @@
       if (mesh) { mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); }
 
       group.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      group.userData.partName = p.name;
       this.world.add(group);
 
       var rec = {
@@ -834,8 +949,10 @@
         this.camera.position.lerp(new THREE.Vector3(p.x, p.y + 22, p.z + 6), 0.12);
         this.camera.lookAt(p.x, p.y, p.z);
       } else if (mode === 'fixed') {
-        this.camera.position.set(0, 14, 20);
-        this.camera.lookAt(0, 1, 0);
+        var cp = this.state.cameraPos || [0, 14, 20];
+        var cl = this.state.cameraLook || [0, 1, 0];
+        this.camera.position.set(cp[0], cp[1], cp[2]);
+        this.camera.lookAt(cl[0], cl[1], cl[2]);
       } else {
         var dist = 9.5, height = 5.2;
         var target = new THREE.Vector3(

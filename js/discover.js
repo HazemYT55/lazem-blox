@@ -17,7 +17,7 @@
   var THUMB_BY_TAG = {
     'جمع': 'thumbs/coins.png', 'باركور': 'thumbs/parkour.png',
     'دوس': 'thumbs/clicker.png', 'متاهة': 'thumbs/maze.png',
-    'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png'
+    'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png', 'تصليح': 'thumbs/repair.png'
   };
   var TAGS = {
     'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر'
@@ -121,6 +121,7 @@
         desc: '',
         plays: playsOf(g),
         ts: g.ts || 0,
+        owner: g.owner || '',
         code: ''
       };
     });
