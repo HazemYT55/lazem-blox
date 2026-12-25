@@ -56,8 +56,11 @@
         } else if (st.type === 'timer') {
           this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: st.body, once: true });
         } else if (st.type === 'button') {
-          var self2 = this;
-          if (this.engine.showButton) this.engine.showButton(st.label, function () { self2.execBlock(st.body); });
+          /* capture THIS button: `st` is reused by the loop, so a closure over it
+             would run whichever statement the loop ended on */
+          (function (self2, btn) {
+            if (self2.engine.showButton) self2.engine.showButton(btn.label, function () { self2.execBlock(btn.body); });
+          })(this, st);
         } else if (['role', 'roles', 'round', 'weapon', 'hit', 'team', 'rotate'].indexOf(st.type) >= 0) {
           top.push(st);
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
