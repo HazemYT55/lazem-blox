@@ -350,3 +350,18 @@
 .lz-health.show { opacity: 1; }
 
 .fr-topbtn { font-weight: 800; font-size: 12px; padding: 6px 10px; }
+
+/* ---------- end of game ---------- */
+.lz-end { position: fixed; inset: 0; z-index: 75; background: rgba(6,8,12,.72); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.lz-end.hidden { display: none; }
+.lz-end-card { background: #12161d; border: 1px solid #232a35; border-radius: 20px; padding: 22px; text-align: center; width: min(360px, 100%); }
+.lz-end-title { font-size: 30px; font-weight: 900; margin-bottom: 6px; }
+.lz-end-title.win { color: #4ade80; }
+.lz-end-title.lose { color: #f87171; }
+.lz-end-coins { color: #f2c14e; font-weight: 800; margin-bottom: 16px; }
+.lz-end-card .btn { display: block; width: 100%; margin-top: 8px; }
+.gp-share { margin-top: 10px; }
+.lb-board { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.lb-board-row { display: flex; justify-content: space-between; gap: 10px; background: #171c25; border: 1px solid #232a35; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+.lb-board-row b { color: #f2c14e; }
+.badge-chip { display: inline-flex; align-items: center; gap: 6px; background: #1b2230; border: 1px solid #2a3342; border-radius: 999px; padding: 5px 11px; font-size: 12px; margin: 4px 4px 0 0; }
