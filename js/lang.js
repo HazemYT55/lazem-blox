@@ -117,6 +117,10 @@
   var DIGIT = /[0-9]/;
 
   function tokenizeLine(line, no) {
+    /* a line that starts with # is a comment; colours never start a line, so this is safe */
+    var lead = 0;
+    while (lead < line.length && (line[lead] === ' ' || line[lead] === '\t')) lead++;
+    if (line[lead] === '#') return [];
     var toks = [], i = 0, n = line.length;
     while (i < n) {
       var c = line[i];
