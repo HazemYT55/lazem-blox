@@ -763,6 +763,9 @@
     }
   }
 
+  var bBtn = document.getElementById('builderBtn');
+  if (bBtn) bBtn.onclick = function () { if (LZ.Builder) LZ.Builder.toggle(); };
+
   var frBtn = document.getElementById('friendsBtn');
   if (frBtn) frBtn.onclick = function () { if (LZ.Friends) LZ.Friends.open(); };
   if (LZ.Friends) { LZ.Friends.start(); }
@@ -974,6 +977,8 @@
     play: playPublished, exitPlay: exitPlayMode, publish: openPublish,
     community: renderCommunity, playMode: function () { return playMode; },
     currentRoom: function () { return currentRoom; },
+    code: function () { return els.code ? els.code.value : ''; },
+    setCode: function (t) { setCode(t); },
     touchPad: function () { return touchPad; }
   };
 })();
