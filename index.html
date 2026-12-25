@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lazem-blox — اصنع لعبتك</title>
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/roblox.css">
+<link rel="stylesheet" href="css/app.css?v10">
+<link rel="stylesheet" href="css/roblox.css?v10">
 </head>
 <body>
 
@@ -112,11 +112,13 @@
 
   <!-- ============ CREATE ============ -->
   <section id="view-create" class="view">
+    <div id="builderPanel" class="b-panel hidden"><div id="builderBody" class="b-body"></div></div>
     <div class="editor-pane">
       <div class="pane-head">
         <span id="gameTitle" class="pane-title">لعبة جديدة</span>
         <div class="pane-actions">
           <select id="exampleSelect" class="select" title="أمثلة"></select>
+          <button id="builderBtn" class="btn ghost small" title="بناء اللعبة بالماوس">بناء</button>
           <button id="runBtn" class="btn primary small">▶ تشغيل</button>
           <button id="stopBtn" class="btn ghost small">■ وقف</button>
           <button id="saveBtn" class="btn ghost small">حفظ</button>
@@ -225,21 +227,22 @@
 </div>
 
 <script src="three.min.js"></script>
-<script src="js/safety.js"></script>
-<script src="js/lang.js"></script>
-<script src="js/interp.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/pack.js"></script>
-<script src="js/touch.js"></script>
+<script src="js/safety.js?v10"></script>
+<script src="js/lang.js?v10"></script>
+<script src="js/interp.js?v10"></script>
+<script src="js/settings.js?v10"></script>
+<script src="js/engine.js?v10"></script>
+<script src="js/pack.js?v10"></script>
+<script src="js/touch.js?v10"></script>
 <script src="net/firebase-config.js"></script>
-<script src="js/net.js"></script>
-<script src="js/examples.js"></script>
-<script src="js/app.js"></script>
-<script src="js/discover.js"></script>
-<script src="js/profile.js"></script>
-    <script src="js/friends.js"></script>
-<script src="js/lobbies.js"></script>
+<script src="js/net.js?v10"></script>
+<script src="js/examples.js?v10"></script>
+<script src="js/app.js?v10"></script>
+<script src="js/discover.js?v10"></script>
+<script src="js/profile.js?v10"></script>
+    <script src="js/friends.js?v10"></script>
+    <script src="js/builder.js?v10"></script>
+<script src="js/lobbies.js?v10"></script>
   <div id="friendsPanel" class="fr-panel hidden">
     <div id="friendsBody" class="fr-body"></div>
   </div>
