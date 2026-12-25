@@ -48,9 +48,9 @@
   var THUMB_BY_TAG = {
     'جمع': 'thumbs/coins.png', 'باركور': 'thumbs/parkour.png',
     'دوس': 'thumbs/clicker.png', 'متاهة': 'thumbs/maze.png',
-    'من الصفر': 'thumbs/blank.png'
+    'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png'
   };
-  var PUB_TAGS = ['جمع', 'باركور', 'دوس', 'متاهة', 'من الصفر'];
+  var PUB_TAGS = ['جمع', 'باركور', 'دوس', 'متاهة', 'قتال', 'من الصفر'];
   var TAGS = {
     'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر'
   };
