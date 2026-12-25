@@ -100,6 +100,10 @@
   position:absolute; inset-inline-start:8px; top:8px; background:#0b0f16c9; color:#c9d3e2;
   border-radius:8px; padding:3px 8px; font-size:11px;
 }
+.rb-del{ position:absolute; inset-inline-start:8px; inset-block-start:8px; width:30px; height:30px; border-radius:9px;
+  border:1px solid #6b2b33; background:rgba(28,18,24,.86); color:#ff8a8a; font-size:14px; line-height:1; cursor:pointer; z-index:3; }
+.rb-del:hover{ background:#3a1d24; border-color:#a33; }
+.rb-del:disabled{ opacity:.5; cursor:default; }
 .rb-play{
   position:absolute; inset:0; margin:auto; width:46px; height:46px; border-radius:50%;
   border:none; background:#00b06f; color:#04150e; font-size:17px; cursor:pointer;
@@ -391,3 +395,7 @@
   .b-body { max-height: 62vh; border-radius: 16px 16px 0 0; }
   .b-canvas { max-height: 26vh; }
 }
+
+/* in play mode the message line sits at the bottom of the 3D view, so it never
+   lands on top of the big title */
+body.play-mode .canvas-wrap .toast { top: auto; bottom: 62px; }
