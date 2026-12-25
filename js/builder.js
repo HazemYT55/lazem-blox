@@ -453,11 +453,24 @@
     loadFromCode();
   }
 
+  function dock() {
+    var panel = document.getElementById('builderPanel');
+    var stage = document.querySelector('.stage-pane');
+    if (panel && stage && panel.parentNode !== stage) stage.appendChild(panel);
+  }
+
   function toggle(force) {
     var panel = document.getElementById('builderPanel');
     if (!panel) return;
+    dock();
     var open = force === undefined ? panel.classList.contains('hidden') : force;
-    if (open) { panel.classList.remove('hidden'); build(); loadFromCode(); }
+    if (open) {
+      panel.classList.remove('hidden');
+      build();
+      loadFromCode();
+      /* show the 3D world straight away, so the preview is never an empty box */
+      try { if (root.LZApp && LZApp.run && !LZApp.playMode()) LZApp.run(); } catch (e) { /* ignore */ }
+    }
     else panel.classList.add('hidden');
   }
 
