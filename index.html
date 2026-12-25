@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lazem-blox — اصنع لعبتك</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/roblox.css">
 </head>
 <body>
 
@@ -19,16 +20,17 @@
 
   <nav class="tabs" id="tabs">
     <button data-view="home" class="active">الرئيسية</button>
-    <button data-view="create">المحرر</button>
     <button data-view="learn">اللغة</button>
     <button data-view="rules">القواعد</button>
+    <button data-view="create" class="tab-create">＋ أنشئ</button>
   </nav>
 
   <div class="net">
     <span id="netBadge" class="badge off">أوفلاين</span>
     <button id="settingsBtn" class="btn ghost small icon-btn" title="التحكم في الأزرار">⚙</button>
     <input id="playerName" class="name-input" maxlength="14" placeholder="اسمك" value="لاعب">
-    <button id="roomBtn" class="btn ghost small">غرفة</button>
+    <button id="friendsBtn" class="btn ghost small fr-topbtn" title="أصحابي">أصحابي</button>
+    <button id="profileBtn" class="lb-avatar" title="بروفايلك">LB</button>
   </div>
 </header>
 
@@ -36,44 +38,76 @@
 
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
-    <div id="featureCard" class="feature"></div>
+    <div id="featureCard" class="rb-banner"></div>
 
-    <div class="shelf">
-      <div class="shelf-head">
-        <h2>ألعاب جاهزة</h2>
-        <div class="chips" id="chips"></div>
+    <div class="rb-row">
+      <div class="rb-chips" id="chips"></div>
+      <div class="rb-search">
+        <input id="searchBox" type="search" placeholder="دوّر على لعبة أو صانع…" autocomplete="off">
+        <span class="rb-search-ico">🔍</span>
       </div>
-      <div id="gameGrid" class="grid"></div>
     </div>
 
-    <div class="shelf">
-      <div class="shelf-head">
-        <h2>ألعاب من اللاعبين</h2>
-        <div class="shelf-tools">
-          <span class="shelf-sub">منشورة من ناس زيك · العب بس، الكود مش ظاهر</span>
-          <button id="refreshCommunity" class="btn ghost tiny">↻ تحديث</button>
-        </div>
+    <div class="rb-shelf">
+      <div class="rb-head">
+        <h2 id="rbGridTitle">ألعاب</h2>
+        <span class="rb-count" id="rbGridCount"></span>
+        <button id="refreshGames" class="btn ghost tiny">↻ تحديث</button>
       </div>
-      <div id="communityGrid" class="grid"></div>
+      <div id="gameGrid" class="rb-grid"></div>
       <div id="communityNote" class="shelf-note"></div>
+      <!-- the players' games are part of the feed above; these two stay for the app's own hooks -->
+      <div id="communityGrid" class="rb-grid" style="display:none"></div>
+      <button id="refreshCommunity" class="btn ghost tiny" style="display:none">↻ تحديث</button>
     </div>
 
-    <div class="shelf">
-      <div class="shelf-head">
-        <h2>ألعابي</h2>
-        <span class="shelf-sub">بتتحفظ في المتصفح</span>
-      </div>
-      <div id="myGrid" class="grid"></div>
+    <div class="rb-shelf">
+      <div class="rb-head"><h2>ألعابي</h2><span class="rb-count">بتتحفظ في المتصفح</span></div>
+      <div id="myGrid" class="rb-grid"></div>
     </div>
 
-    <div class="shelf">
-      <div class="shelf-head"><h2>إزاي تبدأ</h2></div>
+    <div class="rb-shelf">
+      <div class="rb-head"><h2>إزاي تبدأ</h2></div>
       <div class="steps">
         <div class="step"><b>1</b><span>افتح المحرر واكتب سطرين: أرض + عملة.</span></div>
         <div class="step"><b>2</b><span>اضغط تشغيل وشوف اللعبة قدامك في 3D.</span></div>
         <div class="step"><b>3</b><span>اعمل غرفة وابعت الكود لأصحابك يلعبوا معاك.</span></div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ GAME PAGE ============ -->
+  <section id="view-game" class="view">
+    <button id="gpBack" class="gp-back">→ رجوع</button>
+    <div class="gp-hero">
+      <div class="gp-thumb" id="gpThumb"></div>
+      <div class="gp-info">
+        <span class="rb-kicker" id="gpKicker">لعبة</span>
+        <h1 id="gpTitle">لعبة</h1>
+        <div class="gp-sub" id="gpSub"></div>
+        <div class="gp-stats" id="gpStats"></div>
+        <p class="gp-desc" id="gpDesc"></p>
+        <div class="gp-actions">
+          <button id="gpPlay" class="gp-play">▶ العب</button>
+          <div class="gp-votes">
+            <button id="gpLike" class="gp-vote" title="عجباني">👍 <span id="gpLikes">0</span></button>
+            <button id="gpDislike" class="gp-vote" title="مش عجباني">👎 <span id="gpDislikes">0</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gp-lobbies" id="gpLobbies"></div>
+
+    <div class="gp-similar">
+      <div class="rb-head"><h2>ألعاب مشابهة</h2></div>
+      <div id="gpSimilar" class="rb-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section id="view-profile" class="view">
+    <div id="profileBody"></div>
   </section>
 
   <!-- ============ CREATE ============ -->
@@ -202,5 +236,12 @@
 <script src="js/net.js"></script>
 <script src="js/examples.js"></script>
 <script src="js/app.js"></script>
+<script src="js/discover.js"></script>
+<script src="js/profile.js"></script>
+    <script src="js/friends.js"></script>
+<script src="js/lobbies.js"></script>
+  <div id="friendsPanel" class="fr-panel hidden">
+    <div id="friendsBody" class="fr-body"></div>
+  </div>
 </body>
 </html>
