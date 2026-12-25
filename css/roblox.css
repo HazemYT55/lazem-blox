@@ -378,9 +378,16 @@
 .b-field input { background: #0d1117; border: 1px solid #232a35; color: #e9edf4; border-radius: 8px; padding: 7px 9px; font-size: 13px; }
 .b-row { display: flex; gap: 8px; margin-top: 10px; grid-column: 1 / -1; }
 
-/* desktop: the builder takes one side, the code stays visible beside it */
-@media (min-width: 900px) {
-  .b-panel { inset: auto; left: 10px; right: auto; top: 66px; bottom: 10px; width: calc(50% - 22px); padding: 0; align-items: stretch; justify-content: flex-start; background: transparent; }
-  .b-body { width: 100%; height: 100%; max-height: none; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-  .b-canvas { max-height: 46vh; object-fit: contain; }
+/* the builder is a sheet over the 3D view, so the preview keeps the space */
+.stage-pane { position: relative; }
+.b-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; padding: 0;
+           background: transparent; align-items: flex-end; justify-content: center; z-index: 40; }
+.b-body { width: 100%; max-height: 38vh; overflow: auto; border-radius: 16px;
+          box-shadow: 0 -10px 30px rgba(0,0,0,.45); }
+.b-canvas { max-height: 26vh; object-fit: contain; }
+@media (max-width: 899px) {
+  /* on a phone the builder slides over the page from the bottom of the screen */
+  .b-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; }
+  .b-body { max-height: 62vh; border-radius: 16px 16px 0 0; }
+  .b-canvas { max-height: 26vh; }
 }
