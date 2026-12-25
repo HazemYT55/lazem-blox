@@ -365,3 +365,15 @@
 .lb-board-row { display: flex; justify-content: space-between; gap: 10px; background: #171c25; border: 1px solid #232a35; border-radius: 12px; padding: 8px 12px; font-size: 13px; }
 .lb-board-row b { color: #f2c14e; }
 .badge-chip { display: inline-flex; align-items: center; gap: 6px; background: #1b2230; border: 1px solid #2a3342; border-radius: 999px; padding: 5px 11px; font-size: 12px; margin: 4px 4px 0 0; }
+
+/* ---------- builder ---------- */
+.b-panel { position: fixed; inset: 0; z-index: 65; background: rgba(6,8,12,.82); display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }
+.b-panel.hidden { display: none; }
+.b-body { width: min(700px, 100%); background: #12161d; border: 1px solid #232a35; border-radius: 18px; padding: 14px; }
+.b-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.b-canvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid #232a35; touch-action: none; display: block; }
+.b-props { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.b-name { grid-column: 1 / -1; font-weight: 800; font-size: 14px; }
+.b-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9fb0c9; }
+.b-field input { background: #0d1117; border: 1px solid #232a35; color: #e9edf4; border-radius: 8px; padding: 7px 9px; font-size: 13px; }
+.b-row { display: flex; gap: 8px; margin-top: 10px; grid-column: 1 / -1; }
