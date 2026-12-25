@@ -58,6 +58,8 @@
         } else if (st.type === 'button') {
           var self2 = this;
           if (this.engine.showButton) this.engine.showButton(st.label, function () { self2.execBlock(st.body); });
+        } else if (['role', 'round', 'weapon', 'hit', 'team', 'rotate'].indexOf(st.type) >= 0) {
+          top.push(st);
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
                     'health', 'damage', 'coins', 'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
@@ -144,6 +146,12 @@
           case 'hint': if (this.engine.hint) this.engine.hint(s.text); break;
           case 'title': if (this.engine.title) this.engine.title(s.text); break;
           case 'sound': if (this.engine.sound) this.engine.sound(s.name); break;
+          case 'rotate': if (this.engine.rotatePart) this.engine.rotatePart(s.name, s.degrees); break;
+          case 'role': if (this.engine.setRole) this.engine.setRole(s.name); break;
+          case 'round': if (this.engine.startRound) this.engine.startRound(s.seconds); break;
+          case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon); break;
+          case 'hit': if (this.engine.hitPart) this.engine.hitPart(s.name, s.damage); break;
+          case 'team': if (this.engine.setTeam) this.engine.setTeam(s.name, s.score); break;
           case 'tween': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, s.seconds); break;
           case 'spin': if (this.engine.spinPart) this.engine.spinPart(s.name, s.value); break;
           case 'respawn': if (this.engine.respawn) this.engine.respawn(); break;

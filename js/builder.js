@@ -67,6 +67,8 @@
       if (cm) p.color = cm[1];
       var pm = /spin\s+(-?[\d.]+)/.exec(rest);
       if (pm) p.spin = Number(pm[1]);
+      var rm = /rotate\s+(-?[\d.]+)/.exec(rest);
+      if (rm) p.rotate = Number(rm[1]);
       p.glow = /(^|\s)glow(\s|$)/.test(rest);
       p.bounce = /(^|\s)bounce(\s|$)/.test(rest);
       parts.push(p);
@@ -96,13 +98,22 @@
     var lines = readCode();
     var out = [], placed = false;
     for (var i = 0; i < lines.length; i++) {
-      if (PART_RE.test(lines[i])) {
-        if (!placed) { parts.forEach(function (p) { out.push(partLine(p)); }); placed = true; }
+      if (PART_RE.test(lines[i]) || /^\s*rotate\s+"/.test(lines[i])) {
+        if (!placed) {
+          parts.forEach(function (p) {
+            out.push(partLine(p));
+            if (p.rotate) out.push('rotate "' + p.name + '" ' + n(p.rotate));
+          });
+          placed = true;
+        }
         continue;
       }
       out.push(lines[i]);
     }
-    if (!placed) parts.forEach(function (p) { out.push(partLine(p)); });
+    if (!placed) parts.forEach(function (p) {
+      out.push(partLine(p));
+      if (p.rotate) out.push('rotate "' + p.name + '" ' + n(p.rotate));
+    });
     var text = out.join('\n');
     if (root.LZApp && LZApp.setCode) LZApp.setCode(text);
     else { var ta = document.getElementById('code'); if (ta) ta.value = text; }
@@ -301,14 +312,29 @@
     box.appendChild(col);
 
     var sp = el('label', 'b-field');
-    sp.appendChild(el('span', null, 'لفة'));
+    sp.appendChild(el('span', null, 'لفة (درجة)'));
     var si = document.createElement('input');
     si.type = 'number';
-    si.step = '0.5';
-    si.value = p.spin || 0;
-    si.oninput = function () { p.spin = Number(si.value) || null; writeCode(); };
+    si.step = '15';
+    si.value = p.rotate || 0;
+    si.oninput = function () {
+      p.rotate = Number(si.value) || null;
+      var eng = (root.LZApp && LZApp.engine) ? LZApp.engine() : null;
+      if (eng && eng.rotatePart) eng.rotatePart(p.name, Number(si.value) || 0);
+      writeCode();
+    };
     sp.appendChild(si);
     box.appendChild(sp);
+
+    var sp2 = el('label', 'b-field');
+    sp2.appendChild(el('span', null, 'لفة مستمرة'));
+    var si2 = document.createElement('input');
+    si2.type = 'number';
+    si2.step = '0.5';
+    si2.value = p.spin || 0;
+    si2.oninput = function () { p.spin = Number(si2.value) || null; writeCode(); };
+    sp2.appendChild(si2);
+    box.appendChild(sp2);
 
     var matRow = el('div', 'b-row');
     matRow.appendChild(el('span', 'b-lab', 'المادة'));

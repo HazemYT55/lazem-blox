@@ -433,7 +433,7 @@
         name: p.name, type: p.partType, group: group, mesh: mesh, mat: mat,
         pos: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
         size: size, spin: p.spin || (p.partType === 'coin' ? 1.8 : 0), bounce: !!p.bounce,
-        baseY: p.pos[1], inside: false,
+        baseY: p.pos[1], inside: false, rotY: (p.rotate !== undefined ? p.rotate * Math.PI / 180 : undefined),
         solid: (p.partType === 'box' || p.partType === 'wall' || p.partType === 'platform' || p.partType === 'tree')
       };
       this.parts[p.name] = rec;
@@ -500,6 +500,45 @@
       if (this.onEvent) this.onEvent(name, payload);
     },
     say: function (text) { if (this.onSay) this.onSay(text); },
+
+    /* turn a part to a fixed angle, in degrees */
+    rotatePart: function (name, degrees) {
+      var r = this.parts[name];
+      if (!r) return;
+      r.rotY = (Number(degrees) || 0) * Math.PI / 180;
+      r.group.rotation.y = r.rotY;
+    },
+
+    /* ---------- rounds, roles, weapons (the murder-mystery pieces) ---------- */
+    setRole: function (name) {
+      this.state.role = String(name || '').slice(0, 20);
+      if (this.onRole) this.onRole(this.state.role);
+      if (this.onSay) this.onSay('دورك: ' + this.state.role);
+    },
+    startRound: function (seconds) {
+      this.state.roundLeft = Math.max(1, Number(seconds) || 60);
+      this.state.roundRunning = true;
+      if (this.onRound) this.onRound(this.state.roundLeft);
+    },
+    giveWeapon: function (kind) {
+      this.state.weapon = String(kind || '');
+      if (this.onWeapon) this.onWeapon(this.state.weapon);
+    },
+    setTeam: function (name, score) {
+      this.state.team = String(name || '').slice(0, 20);
+      this.state.teamScore = Number(score) || 0;
+      if (this.onTeam) this.onTeam(this.state.team, this.state.teamScore);
+    },
+    /* hitting something: a spawned character loses health and disappears at zero */
+    hitPart: function (name, damage) {
+      var r = this.parts[name];
+      if (!r) return;
+      var d = Number(damage) || 1;
+      r.health = (r.health === undefined ? 3 : r.health) - d;
+      if (this.onSay) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
+      if (r.health <= 0) { this.removePart(name); this.emit('kill', { name: name }); }
+      else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
+    },
     hint: function (text) { if (this.onHint) this.onHint(text); else if (this.onSay) this.onSay(text); },
     title: function (text) { if (this.onTitle) this.onTitle(text); },
     sound: function (name) { if (this.onSound) this.onSound(name); },
@@ -617,6 +656,15 @@
       var st = this.state, p = this.player;
       this.animTime += dt;
       if (st.boostUntil && performance.now() > st.boostUntil) { st.boostFactor = 1; st.boostUntil = 0; }
+      if (st.roundRunning) {
+        st.roundLeft -= dt;
+        if (st.roundLeft <= 0) {
+          st.roundLeft = 0;
+          st.roundRunning = false;
+          if (this.onRound) this.onRound(0);
+          this.emit('roundend', {});
+        } else if (this.onRoundTick) this.onRoundTick(st.roundLeft);
+      }
 
       if (this.tweens && this.tweens.length) {
         for (var twi = this.tweens.length - 1; twi >= 0; twi--) {
@@ -636,6 +684,7 @@
       for (var i = 0; i < this.triggers.length; i++) {
         var tr = this.triggers[i];
         if (tr.spin) tr.group.rotation.y += tr.spin * dt;
+        else if (tr.rotY !== undefined) tr.group.rotation.y = tr.rotY;
         if (tr.bounce) tr.group.position.y = tr.baseY + Math.sin(this.animTime * 2) * 0.35;
       }
       for (var c = 0; c < this.clouds.length; c++) {
@@ -836,10 +885,15 @@
       return rec;
     },
 
-    updateRemote: function (id, pos) {
+    updateRemote: function (id, pos, ts) {
       var r = this.remotes[id];
-      if (!r) r = this.addRemote(id, '', '#2fa84f');
+      if (!r) { r = this.addRemote(id, '', '#2fa84f'); r.group.position.set(pos[0], pos[1], pos[2]); }
       r.target.set(pos[0], pos[1], pos[2]);
+      r.lastRecvAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      /* a real teleport is the only thing that snaps */
+      var g = r.group.position;
+      var dx = r.target.x - g.x, dy = r.target.y - g.y, dz = r.target.z - g.z;
+      if (dx * dx + dy * dy + dz * dz > 625) g.set(r.target.x, r.target.y, r.target.z);
     },
 
     removeRemote: function (id) {
@@ -851,14 +905,12 @@
 
     stepRemotes: function (dt) {
       var step = (typeof dt === 'number' && dt > 0) ? dt : 0.016;
-      var k = 1 - Math.exp(-12 * step);      /* same smoothing at any frame rate */
+      var k = 1 - Math.exp(-14 * step);       /* same smoothing at any frame rate */
       for (var id in this.remotes) {
         var r = this.remotes[id];
         var g = r.group.position;
         var dx = r.target.x - g.x, dy = r.target.y - g.y, dz = r.target.z - g.z;
-        var d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > 64) { g.set(r.target.x, r.target.y, r.target.z); continue; }   /* a big jump is a respawn, not movement */
-        if (d2 < 0.0004) continue;                                            /* already there: do nothing */
+        if (dx * dx + dy * dy + dz * dz < 0.0004) continue;
         g.x += dx * k; g.y += dy * k; g.z += dz * k;
       }
     }

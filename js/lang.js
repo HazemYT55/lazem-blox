@@ -89,7 +89,14 @@
     coins: ['coins', 'كوينز'],
     checkpoint: ['checkpoint', 'نقطة'],
     timer: ['timer', 'مؤقت'],
-    sound: ['sound', 'صوت']
+    sound: ['sound', 'صوت'],
+    role: ['role', 'دور'],
+    round: ['round', 'جولة'],
+    knife: ['knife', 'سكينة'],
+    gun: ['gun', 'مسدس'],
+    hit: ['hit', 'اضرب'],
+    team: ['team', 'فريق'],
+    rotate: ['rotate', 'لف']
   };
 
   var ALIAS = Object.create(null);
@@ -387,6 +394,36 @@
           st = { type: 'title', text: c.str(), line: L.no }; break;
         case 'sound':
           st = { type: 'sound', name: c.str(), line: L.no }; break;
+        case 'rotate': {
+          var rotName = c.str();
+          var deg = c.num();
+          st = { type: 'rotate', name: rotName, degrees: deg, line: L.no }; break;
+        }
+        case 'role': {
+          var rn = c.str();
+          st = { type: 'role', name: rn, line: L.no }; break;
+        }
+        case 'round': {
+          var rs = c.num();
+          if (c.isKw('seconds')) c.next();
+          st = { type: 'round', seconds: rs, line: L.no }; break;
+        }
+        case 'knife':
+          st = { type: 'weapon', weapon: 'knife', line: L.no }; break;
+        case 'gun':
+          st = { type: 'weapon', weapon: 'gun', line: L.no }; break;
+        case 'hit': {
+          var hn = c.str();
+          var hd = 1;
+          if (c.peek() && c.peek().type === 'num') hd = c.num();
+          st = { type: 'hit', name: hn, damage: hd, line: L.no }; break;
+        }
+        case 'team': {
+          var tn = c.str();
+          var ts = 0;
+          if (c.peek() && c.peek().type === 'num') ts = c.num();
+          st = { type: 'team', name: tn, score: ts, line: L.no }; break;
+        }
         case 'tween': {
           var twName = c.str();
           c.needKw('to', 'محتاج "to" بعد اسم الجزء');
