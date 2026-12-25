@@ -58,7 +58,7 @@
         } else if (st.type === 'button') {
           var self2 = this;
           if (this.engine.showButton) this.engine.showButton(st.label, function () { self2.execBlock(st.body); });
-        } else if (['role', 'round', 'weapon', 'hit', 'team', 'rotate'].indexOf(st.type) >= 0) {
+        } else if (['role', 'roles', 'round', 'weapon', 'hit', 'team', 'rotate'].indexOf(st.type) >= 0) {
           top.push(st);
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
@@ -79,6 +79,7 @@
       else if (ev.kind === 'click') this.engine.on('click', handler);
       else if (ev.kind === 'jump') this.engine.on('jump', handler);
       else if (ev.kind === 'fall') this.engine.on('fall', handler);
+      else if (ev.kind === 'roundend') this.engine.on('roundend', handler);
       else if (ev.kind === 'score') {
         var op = ev.op, val = ev.value;
         this.engine.on('scorechange', function (score) {
@@ -148,6 +149,7 @@
           case 'sound': if (this.engine.sound) this.engine.sound(s.name); break;
           case 'rotate': if (this.engine.rotatePart) this.engine.rotatePart(s.name, s.degrees); break;
           case 'role': if (this.engine.setRole) this.engine.setRole(s.name); break;
+          case 'roles': if (this.engine.autoRoles) this.engine.autoRoles(); break;
           case 'round': if (this.engine.startRound) this.engine.startRound(s.seconds); break;
           case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon); break;
           case 'hit': if (this.engine.hitPart) this.engine.hitPart(s.name, s.damage); break;

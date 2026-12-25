@@ -510,6 +510,21 @@
     },
 
     /* ---------- rounds, roles, weapons (the murder-mystery pieces) ---------- */
+    /* ask the transport for the room's player list, then take my role from it */
+    autoRoles: function () {
+      var self = this;
+      if (!this.onRoleList) { this.setRole('لاعب'); return; }
+      this.onRoleList(function (uids, myUid) {
+        if (!root.LZ || !LZ.Roles) return;
+        var mine = LZ.Roles.forMe(uids, myUid);
+        var names = { murderer: 'القاتل', sheriff: 'الشريف', innocent: 'بريء' };
+        self.state.roleKey = mine.role;
+        self.state.isAuthority = mine.isAuthority;
+        self.setRole(names[mine.role] || 'لاعب');
+        if (self.onAuthority) self.onAuthority(mine.isAuthority);
+      });
+    },
+
     setRole: function (name) {
       this.state.role = String(name || '').slice(0, 20);
       if (this.onRole) this.onRole(this.state.role);

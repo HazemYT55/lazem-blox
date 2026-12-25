@@ -96,7 +96,10 @@
     gun: ['gun', 'مسدس'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
-    rotate: ['rotate', 'لف']
+    rotate: ['rotate', 'لف'],
+    roles: ['roles', 'الأدوار'],
+    auto: ['auto', 'تلقائي'],
+    ends: ['ends', 'خلصت']
   };
 
   var ALIAS = Object.create(null);
@@ -333,6 +336,9 @@
             else if (c.kw('jumps')) ev = { kind: 'jump' };
             else if (c.kw('falls')) ev = { kind: 'fall' };
             else err('بعد "player" محتاج: touches / clicks / jumps / falls', L.no);
+          } else if (c.kw('round')) {
+            c.needKw('ends', 'محتاج "ends" بعد round');
+            ev = { kind: 'roundend' };
           } else if (c.kw('score')) {
             c.needKw('is', 'محتاج "is" بعد score');
             var op = '==', val;
@@ -394,6 +400,10 @@
           st = { type: 'title', text: c.str(), line: L.no }; break;
         case 'sound':
           st = { type: 'sound', name: c.str(), line: L.no }; break;
+        case 'roles': {
+          if (c.isKw('auto')) c.next();
+          st = { type: 'roles', line: L.no }; break;
+        }
         case 'rotate': {
           var rotName = c.str();
           var deg = c.num();

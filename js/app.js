@@ -246,11 +246,29 @@
       if (name === 'fall') { log('وقعت من العالم — رجعت للنص', 'warn'); }
     };
     engine.onRestart = function () { run(); };
+    /* who is in this room right now: every client reads the same presence list */
+    engine.onRoleList = function (cb) {
+      var room = currentRoom || 'lobby';
+      if (!(LZ.Store && LZ.Store.db) || !(LZ.Friends && LZ.Friends.auth)) return cb([], null);
+      LZ.Store.db(function (err, d) {
+        if (err || !d) return cb([], null);
+        LZ.Friends.auth(function (e2, uid) {
+          if (e2 || !uid) return cb([], null);
+          d.collection('rooms').doc(room).collection('players').get().then(function (snap) {
+            var ids = [];
+            snap.forEach(function (doc) { ids.push(doc.id); });
+            if (ids.indexOf(uid) < 0) ids.push(uid);
+            cb(ids, uid);
+          }).catch(function () { cb([uid], uid); });
+        });
+      });
+    };
+    engine.onAuthority = function (isAuth) { if (interp) interp.isAuthority = isAuth; };
     engine.onError = function (e) { log('خطأ وقت التشغيل: ' + e.message, 'err'); };
     engine.onTick = function (dt) {
       if (netOn && net.transport) {
         var now = performance.now();
-        if (now - lastPush > 120) {
+        if (now - lastPush > 80) {
           lastPush = now;
           var p = engine.player.pos;
           net.pushState([p.x, p.y, p.z], engine.state.score);
@@ -780,7 +798,7 @@
     log('دخل اللاعب: ' + (name || id), 'info');
     toast('دخل ' + (name || 'لاعب'));
   });
-  net.on('peerMove', function (id, pos) { if (engine) engine.updateRemote(id, pos); });
+  net.on('peerMove', function (id, pos, ts) { if (engine) engine.updateRemote(id, pos, ts); });
   net.on('leave', function (id) { if (engine) engine.removeRemote(id); });
   net.on('chat', function (id, name, text) {
     var d = document.createElement('div');
