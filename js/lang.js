@@ -234,6 +234,8 @@
     close: ['close', 'اقفل'],
     change: ['change', 'غير', 'بدل'],
     blast: ['blast', 'انفجار'],
+    sight: ['sight', 'نظر'],
+    spots: ['spots', 'شافك'],
     explode: ['explode', 'فجر'],
     combo: ['combo', 'كومبو'],
     save: ['save', 'احفظ'],
@@ -640,12 +642,13 @@
             else if (c.kw('pace')) part.pace = c.num();
             else if (c.kw('knock')) part.knock = c.num();
             else if (c.kw('blast')) part.blast = c.num();
+            else if (c.kw('sight')) part.sight = c.num();
             else if (c.kw('group')) part.group = c.str();
             else if (c.kw('max')) part.spawnMax = c.num();
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / sight / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -714,6 +717,11 @@
             } else if (c.kw('bites')) {
               /* when "كلب" bites do — a pet hit an enemy */
               ev = { kind: 'petbite', name: pdName };
+            } else if (c.kw('spots')) {
+              /* when "حارس" spots you do — a guard saw the player */
+              c.next();
+              if (c.isKw('you')) c.next();
+              ev = { kind: 'spotted', name: pdName };
             } else if (c.kw('dodges')) {
               /* when "وحش" dodges do — it hopped out of the way of a shot */
               ev = { kind: 'dodge', name: pdName };
@@ -1377,6 +1385,8 @@
         ['change "بوس" color #e2504a', 'غيّر لون الجزء في نص اللعبة (مرحلة تانية)'],
         ['change "بوس" shoot 1', 'خلّي البوس يرمي أسرع (كل كام ثانية)'],
         ['part ball "برميل" at 0 1 -10 size 1.4 1.4 1.4 color #f2c14e hp 1 blast 7 damage 4', 'برميل بينفجر لما يتضرب: بيأذي كل اللي حواليه في 7 متر'],
+        ['part box "حارس" at 0 1 -12 size 1.4 2 1.4 color #e2504a sight 8 damage 12', 'حارس بيشوفك في 8 متر وبيجري وراك، ولو بعدت بيرجع مكانه'],
+        ['when "حارس" spots you do', 'لما الحارس يشوفك'],
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
         ['save "فلوس" coins', 'يحفظ رقم على الجهاز — بيفضل موجود لما ترجع تاني'],

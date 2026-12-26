@@ -860,6 +860,8 @@
         follow: p.follow ? Number(p.follow) : 0,
         knock: p.knock !== undefined ? Number(p.knock) : 7,
         blast: p.blast !== undefined ? Number(p.blast) : 0,
+        sight: p.sight !== undefined ? Number(p.sight) : 0,
+        homePos: p.pos ? new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]) : null,
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
         countName: p.countName || '',
@@ -1957,6 +1959,45 @@
             }
           }
         }
+        /* a guard: sees the player inside `sight` metres and runs at him, then walks home */
+        if (br.sight > 0) {
+          var gdx2 = p.pos.x - br.pos.x, gdz2 = p.pos.z - br.pos.z;
+          var gd2 = Math.sqrt(gdx2 * gdx2 + gdz2 * gdz2) || 1;
+          if (gd2 <= br.sight) {
+            if (!br.chasing) {
+              br.chasing = true;
+              if (this.onSound) this.onSound('alarm');
+              this.emit('spotted', { name: br.name, distance: Math.round(gd2) });
+            }
+            if (gd2 > 1.5) {
+              var gstep2 = Math.min(gd2 - 1.5, (br.walkSpeed || 7) * dt);
+              br.pos.x += (gdx2 / gd2) * gstep2;
+              br.pos.z += (gdz2 / gd2) * gstep2;
+              br.group.position.copy(br.pos);
+              br.group.rotation.y = Math.atan2(gdx2, gdz2);
+            }
+          } else if (br.chasing) {
+            var home = br.homePos;
+            if (home) {
+              var hdx = home.x - br.pos.x, hdz = home.z - br.pos.z;
+              var hd = Math.sqrt(hdx * hdx + hdz * hdz) || 1;
+              if (hd < 0.4) {
+                br.chasing = false;
+                br.pos.set(home.x, home.y, home.z);
+                br.group.position.copy(br.pos);
+              } else {
+                var hstep = Math.min(hd, (br.walkSpeed || 7) * dt);
+                br.pos.x += (hdx / hd) * hstep;
+                br.pos.z += (hdz / hd) * hstep;
+                br.group.position.copy(br.pos);
+                br.group.rotation.y = Math.atan2(hdx, hdz);
+              }
+            } else {
+              br.chasing = false;
+            }
+          }
+        }
+
         /* a boss that calls helpers: copies of a named part, or of itself when the name is unknown */
         if (br.summonEvery > 0 && !br.spawnedBy) {
           br.summonAcc = (br.summonAcc || 0) + dt;

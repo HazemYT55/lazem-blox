@@ -122,6 +122,10 @@
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
       }
+      else if (ev.kind === 'spotted') {
+        var spotName = ev.name;
+        this.engine.on('spotted', function (payload) { if (payload && payload.name === spotName) handler(payload); });
+      }
       else if (ev.kind === 'dodge') {
         var dodName = ev.name;
         this.engine.on('dodge', function (payload) { if (payload && payload.name === dodName) handler(payload); });
