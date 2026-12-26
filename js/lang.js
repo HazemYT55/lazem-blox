@@ -172,6 +172,8 @@
     weather: ['weather', 'طقس', 'جو'],
     buy: ['buy', 'اشتري'],
     cost: ['cost', 'تكلفة'],
+    lap: ['lap', 'لفة'],
+    laps: ['laps', 'لفات'],
     owned: ['owned', 'شاريها', 'ملكي'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
@@ -386,6 +388,11 @@
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
     if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health' || t.value === 'spare')) { c.next(); return { type: 'var', name: t.value === 'spare' ? 'spares' : t.value }; }
     if (t.type === 'kw' && t.value === 'time') { c.next(); return { type: 'var', name: 'time' }; }
+    if (t.type === 'kw' && t.value === 'laps') {
+      /* `laps` reads the lap counter the lap markers fill */
+      c.next();
+      return { type: 'var', name: 'لفات' };
+    }
     if (t.type === 'kw' && t.value === 'owned') {
       /* owned "سيف" reads as 1 after the player bought it, 0 before */
       c.next();
@@ -564,6 +571,7 @@
             else if (c.kw('regen')) part.regen = c.num();
             else if (c.kw('key')) part.keyFor = c.str();
             else if (c.kw('locked')) part.locked = true;
+            else if (c.kw('lap')) part.lap = true;
             else if (c.kw('dodge')) part.dodge = (c.peek() && c.peek().type === 'num') ? c.num() : 2;
             else if (c.kw('wave')) part.waves = c.num();
             else if (c.kw('ammo')) part.ammoGive = c.num();
@@ -596,7 +604,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / dodge / wave / ammo / summon / attack / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -633,6 +641,7 @@
               /* when player shoots do   /   when player shoots "وحش" do */
               ev = (c.peek() && c.peek().type === 'str') ? { kind: 'shoot', name: c.str() } : { kind: 'shootany' };
             }
+            else if (c.kw('laps')) ev = { kind: 'lap' };
             else if (c.kw('dies')) ev = { kind: 'dies' };
             else if (c.kw('joins')) ev = { kind: 'join' };
             else if (c.kw('near')) {
@@ -641,7 +650,7 @@
               if (c.kw('within')) nRad = c.num();
               ev = { kind: 'near', name: nName, radius: nRad };
             }
-            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots', L.no);
+            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots / laps', L.no);
           }
           else if (c.peek() && c.peek().type === 'str') {
             /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
@@ -1300,6 +1309,8 @@
         ['weather rain', 'مطر (أو snow تلج، أو clear يوقّفه)'],
         ['buy "سيف" cost 5', 'يشتري حاجة بالكوينز مرة واحدة بس'],
         ['if owned "سيف" then', 'لو اللاعب شاري الحاجة دي'],
+        ['part ring "علامة" at 0 1 -10 size 3 3 3 lap', 'علامة لفة: كل مرة تعدي منها بتتحسب لفة'],
+        ['when player laps do', 'لما اللاعب يعدّي علامة لفة'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

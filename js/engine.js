@@ -872,6 +872,7 @@
         summonName: p.summonName || '',
         summonEvery: p.summonEvery !== undefined ? Number(p.summonEvery) : 0,
         locked: !!p.locked,
+        lap: !!p.lap,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
         stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
@@ -2230,6 +2231,16 @@
         var ang = rec.group.rotation.y || 0;
         this.player.pos.x += Math.cos(ang) * rec.belt * 0.035;
         this.player.pos.z -= Math.sin(ang) * rec.belt * 0.035;
+      }
+      if (rec.lap) {
+        var lv = this.state.vars || (this.state.vars = {});
+        lv['لفات'] = (lv['لفات'] || 0) + 1;
+        this.state.vars = lv;
+        this.emit('countchange', { name: 'لفات', value: lv['لفات'] });
+        this.emit('lap', { name: rec.name, laps: lv['لفات'] });
+        if (this.onSound) this.onSound('power');
+        if (this.spark) this.spark(rec.name);
+        return;
       }
       if (rec.ammoGive) {
         /* an ammo box: it tops up the magazine, and stays put if the gun is already full */

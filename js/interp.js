@@ -111,6 +111,7 @@
           if ((hpOp === '<' && h < hpVal) || (hpOp === '>' && h > hpVal)) { hpFired = true; handler(payload); }
         });
       }
+      else if (ev.kind === 'lap') this.engine.on('lap', handler);
       else if (ev.kind === 'petbite') {
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
@@ -201,6 +202,9 @@
         if (e.name === 'health') return this.health || 0;
         if (e.name === 'spares') return this.spares || 0;
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
+        /* counters a game fills with `count` live on the engine, so read them first */
+        var sv2 = this.engine.state && this.engine.state.vars;
+        if (sv2 && sv2[e.name] !== undefined) return Number(sv2[e.name]) || 0;
         return this.vars[e.name] || 0;
       }
       if (e.type === 'owned') return (this.owned && this.owned[e.name]) ? 1 : 0;
