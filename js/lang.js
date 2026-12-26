@@ -246,6 +246,8 @@
     uses: ['uses', 'يستخدم'],
     onpart: ['on', 'على'],
     keepkw: ['keep', 'خلي', 'خلّي', 'احفظ'],
+    levelkw: ['level', 'مرحلة'],
+    nextkw: ['next', 'بعدين'],
     anypart: ['any', 'أي'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
@@ -513,6 +515,22 @@
           if (c.peek() && c.peek().type === 'num') carN = Math.max(1, Math.floor(c.num()));
           if (c.kw('keepkw')) carKeep = true;
           st = { type: 'give', name: carName, count: carN, keep: carKeep, line: L.no }; break;
+        }
+        case 'levelkw': {
+          /* level 2 do ... end — another stage of the same game */
+          var lvN = Math.max(2, Math.floor(c.num()));
+          c.needKw('do', 'محتاج "do" بعد رقم المرحلة: level 2 do');
+          c.end();
+          i++;
+          var lvBody = parseBlock(['end']);
+          if (lvBody.stop !== 'end') err('نسيت "end" تقفل المرحلة', L.no);
+          i++;
+          return { type: 'level', n: lvN, body: lvBody.body, line: L.no };
+        }
+        case 'nextkw': {
+          /* next level — go to the next stage */
+          c.needKw('levelkw', 'محتاج كلمة level بعد next: next level');
+          st = { type: 'nextlevel', line: L.no }; break;
         }
         case 'usekw': {
           /* use "سيف"  /  use "مفتاح" on "باب" — run what the game does with that item */
@@ -1609,6 +1627,8 @@
         ['team "الأحمر" + 1', 'تزوّد نقطة لفريق'],
         ['gui list "متجر" "اختار حاجة" at 8 20 size 50 40 items "سيف 10" "درع 20"', 'قايمة/متجر، كل سطر بيتلمس'],
         ['gui bag "شنطة" at 6 44 size 40 24', 'شنطة بتوري اللي معاك، واللمس بيستخدمه'],
+        ['level 2 do ... end', 'مرحلة تانية في نفس اللعبة'],
+        ['next level', 'روح للمرحلة اللي بعدها'],
         ['if tapped is "سيف 10" then ... end', 'تقارن اللي اتلمس في القايمة بكلام'],
         ['say tapped / hud score', 'say و hud بيقبلوا متغير كمان'],
         ['gui input "اسمك" "اكتب اسمك" at 10 70 size 60 8', 'خانة كتابة، اللي بيتكتب فيها في متغير typed'],

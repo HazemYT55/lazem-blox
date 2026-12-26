@@ -25,12 +25,33 @@
       this.timers = [];
       this.look = {};
       this.running = true;
-      var top = [];
-      var parts = [];
+      /* stage 1 is everything outside a `level` block, so old games run unchanged */
+      this.levels = {};
+      this.currentLevel = 1;
+      var first = [];
+      for (var q = 0; q < ast.statements.length; q++) {
+        var qs = ast.statements[q];
+        if (qs.type === 'level') this.levels[qs.n] = qs.body;
+        else first.push(qs);
+      }
+      this._baseGui = first.filter(function (x) { return x.type === 'guiblock'; });
+      var topFirst = this._applyStatements(first);
+      var selfIn = this;
+      if (this.engine.on) this.engine.on('guiinput', function (p) { if (p) selfIn.vars.typed = String(p.value || ''); });
+      if (this.engine.on) this.engine.on('guislider', function (p) { if (p) { selfIn.vars.slider = Number(p.value) || 0; selfIn.vars['slider:' + p.name] = Number(p.value) || 0; } });
+      /* keep the `score` a game reads in sync with coins and parts that change it */
+      if (this.engine.on) this.engine.on('scorechange', function (n) { selfIn.score = Number(n) || 0; });
+      this.engine.begin();
+      for (var m = 0; m < topFirst.length; m++) this.exec(topFirst[m]);
+      return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
+    },
 
+    /* the three passes that build a stage: settings, parts, then events and commands */
+    _applyStatements: function (list) {
+      var self = this, top = [];
       // pass 1: world settings, so the engine is ready before parts land
-      for (var i = 0; i < ast.statements.length; i++) {
-        var s = ast.statements[i];
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
         if (s.type === 'world') this.engine.setWorldName(s.name);
         else if (s.type === 'sky') this.engine.setSky(s.color);
         else if (s.type === 'ground') this.engine.setGround(s.size, s.color);
@@ -46,24 +67,23 @@
         else if (s.type === 'camera') this.engine.setCameraMode(s.mode, s.pos, s.look);
       }
       // pass 2: parts
-      for (var j = 0; j < ast.statements.length; j++) {
-        var p = ast.statements[j];
+      for (var j = 0; j < list.length; j++) {
+        var p = list[j];
         if (p.type === 'part') {
           try { this.engine.addPart(p); } catch (e) { this.errors.push('سطر ' + p.line + ': ' + e.message); }
         }
       }
       // pass 3: events + top-level commands
-      for (var k = 0; k < ast.statements.length; k++) {
-        var st = ast.statements[k];
+      for (var k = 0; k < list.length; k++) {
+        var st = list[k];
         if (st.type === 'on') this.bindEvent(st);
         else if (st.type === 'every') {
-          var body = st.body;
-          this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: body });
+          this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: st.body });
         } else if (st.type === 'timer') {
           this.timers.push({ every: Math.max(0.1, st.seconds), acc: 0, body: st.body, once: true });
         } else if (st.type === 'button') {
-          /* capture THIS button: `st` is reused by the loop, so a closure over it
-             would run whichever statement the loop ended on */
+          /* capture THIS button: `st` is reused by the loop, so a closure over
+             it would run whichever statement the loop ended on */
           (function (self2, btn) {
             if (self2.engine.showButton) self2.engine.showButton(btn.label, function () { self2.execBlock(btn.body); });
           })(this, st);
@@ -78,14 +98,42 @@
           top.push(st);
         }
       }
-      var selfIn = this;
-      if (this.engine.on) this.engine.on('guiinput', function (p) { if (p) selfIn.vars.typed = String(p.value || ''); });
-      if (this.engine.on) this.engine.on('guislider', function (p) { if (p) { selfIn.vars.slider = Number(p.value) || 0; selfIn.vars['slider:' + p.name] = Number(p.value) || 0; } });
-      /* keep the `score` a game reads in sync with coins and parts that change it */
-      if (this.engine.on) this.engine.on('scorechange', function (n) { selfIn.score = Number(n) || 0; });
+      return top;
+    },
+
+    /* `next level` — clear the stage and build the next one, keeping score and bag */
+    goNextLevel: function () {
+      var next = (this.currentLevel || 1) + 1;
+      var body = this.levels && this.levels[next];
+      if (!body) { this.engine.hint('مفيش مرحلة بعد كده'); return false; }
+      var st0 = this.engine.state || {};
+      var keepItems = (st0.items || []).slice();
+      var keepCounts = JSON.parse(JSON.stringify(st0.itemCounts || {}));
+      var keepKept = JSON.parse(JSON.stringify(st0.kept || {}));
+      var keepScore = Number(st0.score) || 0;
+      this.currentLevel = next;
+      this.engine.clearWorld();
+      this.engine.state.items = keepItems;
+      this.engine.state.itemCounts = keepCounts;
+      this.engine.state.kept = keepKept;
+      var topNext = this._applyStatements(body);
+      this.engine._keepBagOnce = true;   /* begin() must not wipe the bag between stages */
       this.engine.begin();
-      for (var m = 0; m < top.length; m++) this.exec(top[m]);
-      return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
+      /* stand him back at the stage's start, or he is still inside the door he just used */
+      var sp0 = this.engine.state.startPos || [0, 0, 0];
+      this.engine.player.pos.set(sp0[0], sp0[1], sp0[2]);
+      this.engine.player.vel.set(0, 0, 0);
+      this.engine.state.level = next;
+
+      /* begin() clears the on-screen widgets, so build the shared HUD again for this stage */
+      var baseGui = this._baseGui || [];
+      for (var g = 0; g < baseGui.length; g++) this.exec(baseGui[g]);
+      for (var n2 = 0; n2 < topNext.length; n2++) this.exec(topNext[n2]);
+      this.engine.setScore(keepScore);
+      this.engine._pushScore();
+      if (this.engine.onItems) this.engine.onItems(this.engine.itemList());
+      this.engine.emit('start', { level: next });
+      return true;
     },
 
     bindEvent: function (st) {
@@ -419,6 +467,7 @@
           }
           case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
           case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
+          case 'nextlevel': this.goNextLevel(); break;
           case 'useitem': {
             /* using an item he does not carry says so instead of doing nothing */
             var usedOk = this.engine.useItem ? this.engine.useItem(s.name, s.target) : false;

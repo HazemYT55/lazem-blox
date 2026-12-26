@@ -1855,9 +1855,13 @@
       this.player.vel.set(0, 0, 0);
       this.player.mesh.visible = this.state.playerVisible !== false;
       this._pushScore();
-      this.state.items = [];
-      this.state.itemCounts = {};
-      this.loadKeptItems();
+      /* a new stage keeps the bag; a fresh play reloads only the kept items */
+      if (this._keepBagOnce) this._keepBagOnce = false;
+      else {
+        this.state.items = [];
+        this.state.itemCounts = {};
+        this.loadKeptItems();
+      }
       this.emit('start', {});
       this._renderOnce();
       this._last = performance.now();
@@ -2598,8 +2602,11 @@
 
     _checkTouches: function () {
       var p = this.player, c = new THREE.Vector3(p.pos.x, p.pos.y + p.height * 0.5, p.pos.z);
-      for (var i = 0; i < this.triggers.length; i++) {
-        var tr = this.triggers[i];
+      /* snapshot the list: a handler can build a new stage mid-loop, and a part that
+         appears in the same frame must not be checked against the old player position */
+      var list = this.triggers.slice();
+      for (var i = 0; i < list.length; i++) {
+        var tr = list[i];
         if (!tr.group.visible) continue;
         var rad = Math.max(tr.size[0], tr.size[2]) * 0.5 + p.radius;
         var near = c.distanceTo(new THREE.Vector3(tr.pos.x, tr.pos.y, tr.pos.z)) < rad + 0.35;
@@ -2616,8 +2623,8 @@
       }
       /* is the player standing in a hiding spot? guards stop seeing him while he is */
       var wasHidden = !!this.playerHidden, nowHidden = false;
-      for (var h = 0; h < this.triggers.length; h++) {
-        var hr = this.triggers[h];
+      for (var h = 0; h < list.length; h++) {
+        var hr = list[h];
         if (hr.hide && hr.inside) { nowHidden = true; break; }
       }
       this.playerHidden = nowHidden;
