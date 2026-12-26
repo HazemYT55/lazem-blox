@@ -668,6 +668,19 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## باب الكود (v15.53)
+
+`when player types "1234" do ... end` بيتنفّذ لما اللاعب يكتب الكود ده في `gui input` ويأكّد، و`unlock "اسم الباب"` بيفتح باب `locked` من غير مفتاح. مناسب لأبواب الكود والألغاز.
+
+```
+gui input "كود" "اكتب الكود هنا" at 6 16 size 44 8
+part wall "باب" at 0 1.5 -12 size 4 3 0.5 color #4f46e5 locked
+
+when player types "1234" do
+  unlock "باب"
+end
+```
+
 ## سباق اللفات (v15.52)
 
 `lap` على أي جزء يخليه علامة لفة: كل مرة اللاعب يعدّي منها يتحسب لفة في عدّاد اسمه `لفات`، وتقدر تعرضه بـ `gui counter "لفات" "لفات" at 6 15 size 30 6 var "لفات"`. و`when player laps do ... end` بيتنفّذ كل لفة، و`laps` (أو `لفات`) بتتقرا في الشروط.
