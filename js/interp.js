@@ -7,6 +7,7 @@
     this.engine = engine;
     this.score = 0;
     this.vars = { score: 0 };
+    if (this.engine && this.engine.state) this.engine.state.vars = this.vars;
     this.errors = [];
     this.warnings = [];
     this.running = false;
@@ -201,6 +202,10 @@
       }
     },
 
+    /* the engine owns the live variable bag once a game is running; keep reading the same object */
+    _syncVars: function () {
+      if (this.engine && this.engine.state && this.engine.state.vars) this.vars = this.engine.state.vars;
+    },
     execBlock: function (body, payload) {
       /* `touched` is the part that fired this touch event, so one block can serve every coin */
       if (payload && payload.name) this.vars.touched = payload.name;
@@ -209,6 +214,7 @@
     },
 
     exec: function (s) {
+      this._syncVars();
       if (!this.running) return;
       try {
         switch (s.type) {
@@ -332,6 +338,15 @@
           case 'teleportTo': {
             var tpRec = this.engine.parts[s.name];
             if (tpRec) this.engine.teleportPlayer([tpRec.pos.x, tpRec.pos.y + 1, tpRec.pos.z]);
+            break;
+          }
+          case 'count': {
+            var cvs = (this.engine.state && this.engine.state.vars) || this.vars || {};
+            var cur = Number(cvs[s.name]) || 0;
+            var val = (s.op === '+') ? cur + (s.value || 1) : (s.op === '-') ? cur - (s.value || 1) : (s.value || 0);
+            cvs[s.name] = val;
+            if (this.engine.state) this.engine.state.vars = cvs;
+            this.engine.emit('countchange', { name: s.name, value: val });
             break;
           }
           case 'setspawn': if (s.part) this.engine.setSpawnPart(s.part); else if (this.engine.setPlayerStart) this.engine.setPlayerStart(s.pos); break;

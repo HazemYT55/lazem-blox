@@ -668,6 +668,20 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## عدّادات المهمة (v15.37)
+
+`count "اسم"` على أي جزء: كل ما اللاعب يلمسه (أو يقف عليه لو جزء صلب) عدّاد بالاسم ده بيزيد واحد. و`gui counter "اسم" "عنوان" var "اسم العدّاد"` بيوري القيمة على الشاشة. وفي كود: `count "اسم" + 1` أو `- 1` أو `= 0`، وبتقارن بـ `if اسم is more than 2`.
+
+```
+part coin "تفاحة" at 0 1 -6 count "apples" respawn 8
+gui counter "c1" "تفاح" at 6 16 size 28 6 var "apples"
+when player touches "تفاحة" do
+  if apples is more than 2 then
+    say "التفاح خلص!"
+  end
+end
+```
+
 ## عدو بيقف على بعد ويرمي (v15.36)
 
 `stopat N` على جزء بيجري ورا اللاعب (`chase`) يخليه يقف على بعد N ويضرب من بعيد بدل ما يخبط فيه. وبينفع مع `shoot` و `hp`.

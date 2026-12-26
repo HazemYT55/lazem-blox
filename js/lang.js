@@ -133,6 +133,8 @@
     in: ['in', 'في'],
     respawn: ['respawn', 'ارجع'],
     revive: ['revive', 'احيا', 'يرجّع'],
+    countkw: ['count', 'عدّ', 'عد'],
+    varkw: ['var', 'متغير'],
     kill: ['kill', 'اقتل'],
     health: ['health', 'صحة'],
     damage: ['damage', 'ضرر'],
@@ -519,6 +521,7 @@
               if (part.liftSpeed === undefined) part.liftSpeed = 4;
             }
             else if (c.kw('liftspeed')) part.liftSpeed = c.num();
+            else if (c.kw('countkw')) part.countName = c.str();
             else if (c.kw('checkpoint')) { part.checkpoint = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.6; }
             else if (c.kw('path')) {
               /* a part that glides between waypoints, like a Roblox moving platform */
@@ -540,7 +543,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -913,6 +916,7 @@
               }
               if (!gSpec.auto) gSpec.auto = aVal;
             }
+            else if (c.kw('varkw')) gSpec.varName = c.str();
             else if (c.kw('sound')) gSpec.sound = c.str();
             else if (c.kw('hold')) gSpec.hold = true;
             else if (c.kw('tapkw')) gSpec.tap = true;
@@ -931,10 +935,20 @@
               if (gb.stop !== 'end') err('نسيت "end" تقفل الـ gui button', L.no);
               i++; gBody = gb.body; break;
             }
-            else err('مش فاهم "' + c.peek().value + '" في سطر gui. الزيادات: at / size / color / textcolor / font / round / value / min / max / auto / number / team / items / icon / yes / no / sound / hold / tap', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر gui. الزيادات: at / size / color / textcolor / font / round / value / min / max / auto / number / team / items / icon / yes / no / sound / hold / var / tap', L.no);
           }
           if (!gBody) i++;
           return { type: 'guiblock', spec: gSpec, body: gBody, line: L.no };
+        }
+        case 'countkw': {
+          var ctName = c.str();
+          var ctOp = '=', ctVal = 1;
+          if (c.peek() && c.peek().type === 'op' && ['+', '-', '='].indexOf(c.peek().value) >= 0) {
+            ctOp = String(c.next().value);
+            if (c.peek() && c.peek().type === 'num') ctVal = c.num();
+          }
+          st = { type: 'count', name: ctName, op: ctOp, value: ctVal, line: L.no };
+          break;
         }
         case 'score': {
           /* `score 0` sets the score, same as `score = 0` */
@@ -1159,6 +1173,9 @@
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],
+        ['part coin "تفاحة" at 0 1 -6 count "تفاح"', 'كل ما تتلمس، العدّاد اللي اسمها ده بيزيد'],
+        ['gui counter "تفاح" at 8 17 size 40 5 var "تفاح"', 'عداد بيوري قيمة العدّاد'],
+        ['count "تفاح" + 1', 'تزوّد العدّاد بكودك (أو - أو =)'],
         ['gui bar "الدرع" at 8 78 size 62 4 color #4f46e5 auto shield', 'شريط بيعرض وقت الدرع الباقي'],
         ['part box "b4" at 0 1 0 color #3b6be2 pattern stripes', 'نقشة: stripes / checker / dots'],
         ['part box "b5" at 0 1 0 color #2fa84f pattern checker white', 'نقشة بلون تاني (اللون التاني بعد pattern)'],

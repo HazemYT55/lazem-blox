@@ -810,6 +810,7 @@
         knock: p.knock !== undefined ? Number(p.knock) : 7,
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
+        countName: p.countName || '',
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
         stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
@@ -838,6 +839,7 @@
       }
       this.parts[p.name] = rec;
       if (rec.solid) this.solids.push(rec); else this.triggers.push(rec);
+
       return rec;
     },
 
@@ -1779,6 +1781,30 @@
           if (part.gravitySet) this.setGravity(part.gravitySet);
           /* a solid part can also be a jump pad or a conveyor */
           if (part.pad) { p.vel.y = Math.max(p.vel.y, part.pad); p.grounded = false; }
+          /* standing on a solid part that counts or heals counts as touching it */
+          if (part.countName) {
+            var cnow = performance.now();
+            if (!part._countAt || cnow - part._countAt > 900) {
+              part._countAt = cnow;
+              var sv = this.state.vars || (this.state.vars = {});
+              sv[part.countName] = (sv[part.countName] || 0) + 1;
+              this.state.vars = sv;
+              this.emit('countchange', { name: part.countName, value: sv[part.countName] });
+              if (this.onSound) this.onSound('coin');
+              this.spark(part.name);
+              /* a solid part you stand on still fires `when player touches` */
+              this.emit('touch:' + part.name, { name: part.name });
+              this.emit('touchany', { name: part.name, type: part.type });
+            }
+          }
+          if (part.heal) {
+            var hnow = performance.now();
+            if (!part._healAt || hnow - part._healAt > 900) {
+              part._healAt = hnow;
+              var hh = (this.state.health === undefined ? 100 : this.state.health);
+              this.setHealth(Math.min(100, hh + part.heal));
+            }
+          }
           if (part.belt) {
             var bang = part.group.rotation.y || 0;
             p.pos.x += Math.cos(bang) * part.belt * 0.02;
@@ -1834,6 +1860,14 @@
           if (this.onSound) this.onSound('power');
           this.emit('portal', { name: rec.name, to: rec.portal });
         }
+      }
+      if (rec.countName) {
+        var cv = this.state.vars || (this.state.vars = {});
+        cv[rec.countName] = (cv[rec.countName] || 0) + 1;
+        this.state.vars = cv;
+        this.emit('countchange', { name: rec.countName, value: cv[rec.countName] });
+        if (this.onSound) this.onSound('coin');
+        this.spark(rec.name);
       }
       if (rec.shield) this.setShield(rec.shield);
       if (rec.checkpoint) {

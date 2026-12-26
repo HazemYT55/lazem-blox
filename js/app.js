@@ -1603,12 +1603,22 @@
           engine.on('scorechange', updateBest);
         }
         if (kind === 'counter' && engine) {
-          var setCounter = function (sc) {
-            var goal = (engine.state && engine.state.goal) || 0;
-            g.el.innerHTML = 'النقاط <span dir="ltr" style="unicode-bidi:isolate">' + sc + (goal ? (' / ' + goal) : '') + '</span>';
-          };
-          engine.on('scorechange', setCounter);
-          setCounter((engine.state && engine.state.score) || 0);
+          if (spec.varName) {
+            var setVarCounter = function () {
+              var v = (engine.state && engine.state.vars && Number(engine.state.vars[spec.varName])) || 0;
+              g.el.innerHTML = spec.text ? (spec.text + ' <span dir="ltr" style="unicode-bidi:isolate">' + v + '</span>') : String(v);
+            };
+            engine.on('countchange', setVarCounter);
+            engine.on('scorechange', setVarCounter);
+            setVarCounter();
+          } else {
+            var setCounter = function (sc) {
+              var goal = (engine.state && engine.state.goal) || 0;
+              g.el.innerHTML = 'النقاط <span dir="ltr" style="unicode-bidi:isolate">' + sc + (goal ? (' / ' + goal) : '') + '</span>';
+            };
+            engine.on('scorechange', setCounter);
+            setCounter((engine.state && engine.state.score) || 0);
+          }
         }
         if (spec.auto && kind !== 'bar' && kind !== 'team' && kind !== 'counter' && !autoTick) {
           autoTick = setInterval(function () {
