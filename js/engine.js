@@ -818,6 +818,8 @@
         dodge: p.dodge !== undefined ? Number(p.dodge) : 0,
         waves: p.waves !== undefined ? Number(p.waves) : 0,
         ammoGive: p.ammoGive !== undefined ? Number(p.ammoGive) : 0,
+        summonName: p.summonName || '',
+        summonEvery: p.summonEvery !== undefined ? Number(p.summonEvery) : 0,
         locked: !!p.locked,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
@@ -1693,6 +1695,27 @@
             br.pos.z -= (fdz / fd) * fstep;
             br.group.position.copy(br.pos);
             br.group.rotation.y = Math.atan2(-fdx, -fdz);
+          }
+        }
+        /* a boss that calls helpers: copies of a named part, or of itself when the name is unknown */
+        if (br.summonEvery > 0 && !br.spawnedBy) {
+          br.summonAcc = (br.summonAcc || 0) + dt;
+          if (br.summonAcc >= br.summonEvery) {
+            br.summonAcc = 0;
+            var tpl = this.parts[br.summonName] || br;
+            var liveH = (tpl.cloneNames || []).filter(function (n) { return !!this.parts[n]; }, this);
+            var capH = Math.max(1, tpl.spawnMax || 3);
+            if (liveH.length < capH) {
+              var hname = this._spawnClone(tpl, true, 0, 1);
+              var helper = hname ? this.parts[hname] : null;
+              if (helper) {
+                var ang = Math.random() * Math.PI * 2;
+                helper.pos.set(br.pos.x + Math.cos(ang) * 2.6, br.pos.y, br.pos.z + Math.sin(ang) * 2.6);
+                helper.group.position.copy(helper.pos);
+              }
+              if (this.onSound) this.onSound('whoosh');
+              this.emit('summon', { name: br.name, helper: hname });
+            }
           }
         }
         /* waves: fill the arena, and only when every clone is dead does the next wave start */
