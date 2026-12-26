@@ -1427,11 +1427,12 @@
       this.emit('itemlost', { name: n, count: left, amount: take });
     },
     /* use "سيف" — only does anything when the bag actually holds it */
-    useItem: function (name) {
+    useItem: function (name, target) {
       var n = String(name || '').trim();
       if (!n || !this.hasItem(n)) return false;
+      var t = target ? String(target).trim() : null;
       if (this.onSound) this.onSound('power');
-      this.emit('itemuse', { name: n, count: this.countItem(n) });
+      this.emit('itemuse', { name: n, count: this.countItem(n), target: t });
       return true;
     },
     hasItem: function (name, count) {

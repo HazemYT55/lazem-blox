@@ -137,8 +137,12 @@
         });
       }
       else if (ev.kind === 'uses') {
-        var useName = ev.name;
-        this.engine.on('itemuse', function (payload) { if (payload && payload.name === useName) handler(payload); });
+        var useName = ev.name, useOn = ev.on;
+        this.engine.on('itemuse', function (payload) {
+          if (!payload || payload.name !== useName) return;
+          if (useOn && payload.target !== useOn) return;
+          handler(payload);
+        });
       }
       else if (ev.kind === 'gets') {
         var getN = ev.name;
@@ -416,7 +420,7 @@
           case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
           case 'useitem': {
             /* using an item he does not carry says so instead of doing nothing */
-            var usedOk = this.engine.useItem ? this.engine.useItem(s.name) : false;
+            var usedOk = this.engine.useItem ? this.engine.useItem(s.name, s.target) : false;
             if (!usedOk && this.engine.hint) this.engine.hint('معاكش ' + s.name + ' — لازم تجيبه الأول');
             break;
           }

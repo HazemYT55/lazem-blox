@@ -244,6 +244,7 @@
     has: ['has', 'معايا'],
     usekw: ['use', 'استخدم'],
     uses: ['uses', 'يستخدم'],
+    onpart: ['on', 'على'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
     gets: ['gets', 'خد'],
@@ -511,8 +512,10 @@
           st = { type: 'give', name: carName, count: carN, line: L.no }; break;
         }
         case 'usekw': {
-          /* use "سيف" — run whatever the game does with that item */
-          st = { type: 'useitem', name: c.str(), line: L.no }; break;
+          /* use "سيف"  /  use "مفتاح" on "باب" — run what the game does with that item */
+          var useCmdName = c.str(), useCmdOn = null;
+          if (c.kw('onpart')) useCmdOn = c.str();
+          st = { type: 'useitem', name: useCmdName, target: useCmdOn, line: L.no }; break;
         }
         case 'drop': {
           /* drop "ذهب" 2 takes two out; drop "ذهب" all empties that stack */
@@ -738,7 +741,12 @@
             }
             else if (c.kw('laps')) ev = { kind: 'lap' };
             else if (c.kw('gets')) ev = { kind: 'gets', name: c.str() };
-            else if (c.kw('uses')) ev = { kind: 'uses', name: c.str() };
+            else if (c.kw('uses')) {
+              /* when player uses "مفتاح" do ...  /  ... on "باب" do ... */
+              var useEvName = c.str(), useEvOn = null;
+              if (c.kw('onpart')) useEvOn = c.str();
+              ev = { kind: 'uses', name: useEvName, on: useEvOn };
+            }
             else if (c.kw('hides')) ev = { kind: 'hides' };
             else if (c.kw('unhides')) ev = { kind: 'unhides' };
             else if (c.kw('types')) ev = { kind: 'typed', code: c.str() };
@@ -1467,10 +1475,12 @@
         ['drop "سيف"', 'شيل السيف من الحقيبة'],
         ['drop "ذهب" all', 'فضّي رصة الذهب كلها'],
         ['use "سيف"', 'استخدم حاجة معاك (بتشتغل بس لو هي في الحقيبة)'],
+        ['use "مفتاح" on "باب"', 'استخدم المفتاح على باب معيّن'],
         ['if has "سيف" then', 'لو اللاعب معاه السيف'],
         ['if has "ذهب" 3 then', 'لو معاه 3 قطع ذهب على الأقل'],
         ['if amount "ذهب" is 3 then', 'لو عدد اللي معاه بالظبط 3'],
         ['when player uses "سيف" do ... end', 'لما اللاعب يستخدم السيف'],
+        ['when player uses "مفتاح" on "باب" do ... end', 'لما يستخدم المفتاح على الباب ده'],
         ['when player gets "سيف" do', 'لما اللاعب ياخد السيف'],
         ['part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 sight 8 beam', 'حارس بكشاف: بيشوف قدامه بس في المخروط اللي باين'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
