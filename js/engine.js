@@ -857,7 +857,7 @@
     },
 
     /* a part with `spawner N` drops a copy of itself every N seconds (Roblox-ish spawner) */
-    _spawnClone: function (rec, stand) {
+    _spawnClone: function (rec, stand, slot, total) {
       if (!rec || !rec.spec) return null;
       var live = (rec.cloneNames || []).filter(function (n) { return !!this.parts[n]; }, this);
       rec.cloneNames = live;
@@ -879,10 +879,18 @@
       spec.opacity = 1;
       spec.talk = null;
       spec.respawn = undefined;
-      var spread = Math.max(1.5, (rec.size[0] || 1) * 0.8);
-      spec.pos = [rec.pos.x + (Math.random() - 0.5) * spread * 2,
-                  rec.pos.y + Math.random() * 0.6,
-                  rec.pos.z + (Math.random() - 0.5) * spread * 2];
+      /* spread them out so a crowd's floating health bars stay readable */
+      var spread = Math.max(2.6, (rec.size[0] || 1) * 2);
+      var ox, oz;
+      if (stand && total > 1) {
+        /* a wave fans out evenly, with every other one a step deeper */
+        ox = (slot - (total - 1) / 2) * spread;
+        oz = (slot % 2 ? 1.5 : -1.3);
+      } else {
+        ox = (Math.random() - 0.5) * spread * 2;
+        oz = (Math.random() - 0.5) * spread * 1.6;
+      }
+      spec.pos = [rec.pos.x + ox, rec.pos.y + (stand ? 0 : Math.random() * 0.6), rec.pos.z + oz];
       try {
         this.addPart(spec);
       } catch (e) {
@@ -1694,7 +1702,7 @@
             if (!br.waveStarted) {
               var wcap = Math.max(1, br.spawnMax || 3);
               for (var wi = 0; wi < wcap; wi++) {
-                var wnm = this._spawnClone(br, true);
+                var wnm = this._spawnClone(br, true, wi, wcap);
                 if (wnm) br.waveClones.push(wnm);
               }
               br.waveStarted = true;
