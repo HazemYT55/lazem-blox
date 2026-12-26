@@ -823,6 +823,7 @@
         dodge: p.dodge !== undefined ? Number(p.dodge) : 0,
         waves: p.waves !== undefined ? Number(p.waves) : 0,
         ammoGive: p.ammoGive !== undefined ? Number(p.ammoGive) : 0,
+        attack: p.attack !== undefined ? Number(p.attack) : 0,
         summonName: p.summonName || '',
         summonEvery: p.summonEvery !== undefined ? Number(p.summonEvery) : 0,
         locked: !!p.locked,
@@ -1702,6 +1703,28 @@
             br.pos.z -= (fdz / fd) * fstep;
             br.group.position.copy(br.pos);
             br.group.rotation.y = Math.atan2(-fdx, -fdz);
+          }
+        }
+        /* a pet that fights: it bites the nearest enemy around it once a second */
+        if (br.attack > 0) {
+          br.attackAcc = (br.attackAcc || 0) + dt;
+          if (br.attackAcc >= 1) {
+            br.attackAcc = 0;
+            var biteBest = null, biteDist = 3.6;
+            for (var bk in this.parts) {
+              var be = this.parts[bk];
+              if (!be || be === br || be.attack > 0 || be.waves > 0 || be.spawner > 0) continue;
+              if (!(be.hp > 0 || be.armor > 0)) continue;
+              if (be.health !== undefined && be.health <= 0) continue;
+              var bd = Math.sqrt(Math.pow(be.pos.x - br.pos.x, 2) + Math.pow(be.pos.z - br.pos.z, 2));
+              if (bd < biteDist) { biteDist = bd; biteBest = be; }
+            }
+            if (biteBest) {
+              if (this.spark) this.spark(biteBest.name);
+              if (this.onSound) this.onSound('hit');
+              this.hitPart(biteBest.name, br.attack, true);
+              this.emit('petattack', { pet: br.name, target: biteBest.name });
+            }
           }
         }
         /* a boss that calls helpers: copies of a named part, or of itself when the name is unknown */
