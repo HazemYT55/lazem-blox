@@ -668,6 +668,21 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## المطر والتلج (v15.50)
+
+`weather rain` بينزّل مطر حوالين اللاعب، و`weather snow` تلج، و`weather clear` بيوقّفهم. زي `sky`، بينفع جوه أي حدث، والسحابة بتتحرك معاك فالجو بيبقى حواليك وانت ماشي.
+
+```
+when player touches "زر مطر" do
+  weather rain
+  gui set "جو" text "بينزّل مطر"
+end
+
+when player touches "زر وقف" do
+  weather clear
+end
+```
+
 ## حيوان بيتبعك وبيقاتل (v15.49)
 
 `follow N` بيخلي جزء يتبع اللاعب، و`attack N` بيخليه ينط على أقرب عدو حواليك (في حدود 8 وحدات) ويعضه N كل ثانية، وبيرجعلك لما مفيش عدو. و`when "اسمه" bites do ... end` بيتنفّذ كل عضة.
