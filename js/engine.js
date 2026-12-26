@@ -861,6 +861,7 @@
         knock: p.knock !== undefined ? Number(p.knock) : 7,
         blast: p.blast !== undefined ? Number(p.blast) : 0,
         sight: p.sight !== undefined ? Number(p.sight) : 0,
+        hide: !!p.hide,
         homePos: p.pos ? new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]) : null,
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
@@ -1170,7 +1171,7 @@
 
     _reindex: function () {
       var self = this;
-      this.solids = []; this.triggers = [];
+      this.solids = []; this.triggers = []; this.playerHidden = false;
       Object.keys(this.parts).forEach(function (k) {
         var r = self.parts[k];
         r.solid = r.group.visible && (r.type === 'box' || r.type === 'wall' || r.type === 'platform' ||
@@ -1964,7 +1965,7 @@
           var gdx2 = p.pos.x - br.pos.x, gdz2 = p.pos.z - br.pos.z;
           var gd2 = Math.sqrt(gdx2 * gdx2 + gdz2 * gdz2) || 1;
           var gspd = br.walkSpeed || 7;
-          if (gd2 <= br.sight) {
+          if (gd2 <= br.sight && !this.playerHidden) {
             if (!br.chasing) {
               br.chasing = true;
               if (this.onSound) this.onSound('alarm');
@@ -2427,6 +2428,14 @@
           this.emit('leave:' + tr.name, { name: tr.name });
         }
       }
+      /* is the player standing in a hiding spot? guards stop seeing him while he is */
+      var wasHidden = !!this.playerHidden, nowHidden = false;
+      for (var h = 0; h < this.triggers.length; h++) {
+        var hr = this.triggers[h];
+        if (hr.hide && hr.inside) { nowHidden = true; break; }
+      }
+      this.playerHidden = nowHidden;
+      if (nowHidden !== wasHidden) this.emit(nowHidden ? 'hides' : 'unhides', {});
     },
 
     /* what a part does to the player just by being touched */

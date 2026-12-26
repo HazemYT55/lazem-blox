@@ -122,6 +122,8 @@
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
       }
+      else if (ev.kind === 'hides') this.engine.on('hides', handler);
+      else if (ev.kind === 'unhides') this.engine.on('unhides', handler);
       else if (ev.kind === 'spotted') {
         var spotName = ev.name;
         this.engine.on('spotted', function (payload) { if (payload && payload.name === spotName) handler(payload); });
@@ -214,6 +216,7 @@
         if (e.name === 'spares') return this.spares || 0;
         if (e.name === 'combo') return (this.engine.state && this.engine.state.combo) || 0;
         if (e.name === 'badges') return (this.engine.badgeCount ? this.engine.badgeCount() : 0);
+        if (e.name === 'hidden') return (this.engine && this.engine.playerHidden) ? 1 : 0;
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         /* counters a game fills with `count` live on the engine, so read them first */
         var sv2 = this.engine.state && this.engine.state.vars;

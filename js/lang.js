@@ -235,6 +235,9 @@
     change: ['change', 'غير', 'بدل'],
     blast: ['blast', 'انفجار'],
     sight: ['sight', 'نظر'],
+    hide: ['hide', 'اختباء'],
+    hides: ['hides', 'استخبى'],
+    unhides: ['unhides', 'بان'],
     spots: ['spots', 'شافك'],
     explode: ['explode', 'فجر'],
     combo: ['combo', 'كومبو'],
@@ -583,6 +586,7 @@
             }
             else if (c.kw('opacity')) part.opacity = c.num();
             else if (c.kw('nocollide')) part.nocollide = true;
+            else if (c.kw('hide')) { part.hide = true; part.zone = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.55; }
             else if (c.kw('zone')) { part.zone = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.25; }
             else if (c.kw('sound')) part.sound = c.str();
             else if (c.kw('talk')) part.talk = c.str();
@@ -648,7 +652,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / sight / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / sight / hide / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -686,6 +690,8 @@
               ev = (c.peek() && c.peek().type === 'str') ? { kind: 'shoot', name: c.str() } : { kind: 'shootany' };
             }
             else if (c.kw('laps')) ev = { kind: 'lap' };
+            else if (c.kw('hides')) ev = { kind: 'hides' };
+            else if (c.kw('unhides')) ev = { kind: 'unhides' };
             else if (c.kw('types')) ev = { kind: 'typed', code: c.str() };
             else if (c.kw('dies')) ev = { kind: 'dies' };
             else if (c.kw('joins')) ev = { kind: 'join' };
@@ -695,7 +701,7 @@
               if (c.kw('within')) nRad = c.num();
               ev = { kind: 'near', name: nName, radius: nRad };
             }
-            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots / laps / types', L.no);
+            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots / laps / types / hides / unhides', L.no);
           }
           else if (c.peek() && c.peek().type === 'str') {
             /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
@@ -1387,6 +1393,9 @@
         ['part ball "برميل" at 0 1 -10 size 1.4 1.4 1.4 color #f2c14e hp 1 blast 7 damage 4', 'برميل بينفجر لما يتضرب: بيأذي كل اللي حواليه في 7 متر'],
         ['part box "حارس" at 0 1 -12 size 1.4 2 1.4 color #e2504a sight 8 damage 12', 'حارس بيشوفك في 8 متر وبيجري وراك، ولو بعدت بيرجع مكانه'],
         ['when "حارس" spots you do', 'لما الحارس يشوفك'],
+        ['part box "شجرة" at 3 1 -4 size 2.5 2.5 2.5 color #2f7d43 zone hide', 'مكان تختبي فيه: الحارس مش بيشوفك وانت جواه'],
+        ['when player hides do', 'لما تدخل مكان الاختباء'],
+        ['when player unhides do', 'لما تطلع من مكان الاختباء'],
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
         ['save "فلوس" coins', 'يحفظ رقم على الجهاز — بيفضل موجود لما ترجع تاني'],
