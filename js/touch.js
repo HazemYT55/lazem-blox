@@ -24,7 +24,8 @@
     wrap.setAttribute('aria-hidden', 'false');
     wrap.innerHTML =
       '<div class="stick" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div>' +
-      '<button type="button" class="tbtn jump" id="touchJump">نط</button>';
+      '<button type="button" class="tbtn jump" id="touchJump">نط</button>' +
+      '<button type="button" class="tbtn fire" id="touchFire">اضرب</button>';
     container.appendChild(wrap);
 
     var base = wrap.querySelector('#stickBase');
@@ -80,6 +81,14 @@
       ev.preventDefault();
       var e = engine();
       if (e && e.touchJump) e.touchJump();
+    });
+
+    /* the weapon button: only there when the game gave the player a gun or a knife */
+    var fireBtn = wrap.querySelector('#touchFire');
+    fireBtn.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      var e = engine();
+      if (e && e.fireWeapon) e.fireWeapon();
     });
     /* no 300ms click fallback: the button must not also fire on click */
 

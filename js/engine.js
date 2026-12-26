@@ -427,6 +427,7 @@
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
         self.keys[k] = true;
         if (k === ' ') self._tryJump();
+        if (k === 'f') self.fireWeapon();
       });
       root.addEventListener('keyup', function (e) { self.keys[self._keyName(e)] = false; });
 
@@ -1195,9 +1196,47 @@
       this.state.roundRunning = true;
       if (this.onRound) this.onRound(this.state.roundLeft);
     },
-    giveWeapon: function (kind) {
+    giveWeapon: function (kind, damage) {
       this.state.weapon = String(kind || '');
+      var dmg = Number(damage);
+      this.state.weaponDamage = dmg > 0 ? dmg : (this.state.weapon === 'knife' ? 2 : 1);
+      this.state.weaponNext = 0;
       if (this.onWeapon) this.onWeapon(this.state.weapon);
+    },
+    /* the player actually fires: the nearest thing that can be hurt, a little biased
+       toward whatever the camera is facing, so a phone tap always does something visible */
+    fireWeapon: function () {
+      if (!this.state.weapon || !this.state.running) return null;
+      var now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+      if (this.state.weaponNext && now < this.state.weaponNext) return null;
+      var kind = this.state.weapon;
+      this.state.weaponNext = now + (kind === 'knife' ? 520 : 360);
+      var range = kind === 'knife' ? 4.4 : 24;
+      var p = this.player.pos;
+      var fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+      var best = null, bestScore = 1e9;
+      for (var nm in this.parts) {
+        var r = this.parts[nm];
+        if (!r || r.shotVel || r.zone) continue;
+        if (!(r.hp > 0 || r.armor > 0)) continue;
+        if (r.health !== undefined && r.health <= 0) continue;
+        var dx = r.pos.x - p.x, dz = r.pos.z - p.z;
+        var dy = r.pos.y - (p.y + 0.9);
+        var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > range) continue;
+        var flat = Math.sqrt(dx * dx + dz * dz) || 0.001;
+        var align = (dx * fx + dz * fz) / flat;
+        var score = d - align * 5;
+        if (score < bestScore) { bestScore = score; best = r; }
+      }
+      if (this.onSound) this.onSound(kind === 'knife' ? 'whoosh' : 'shot');
+      if (!best) { this.emit('shot', { name: '', hit: false, weapon: kind }); return null; }
+      if (this.spark) this.spark(best.name);
+      if (this.flashPart) this.flashPart(best.name);
+      if (this.onSound) this.onSound('hit');
+      this.hitPart(best.name, this.state.weaponDamage || 1, true);
+      this.emit('shot', { name: best.name, hit: true, weapon: kind });
+      return best.name;
     },
     setTeam: function (name, score, op) {
       var key = String(name || '').slice(0, 20);
@@ -1212,7 +1251,7 @@
       this.emit('teamchange', { team: key, score: next, teams: this.teams });
     },
     /* hitting something: a spawned character loses health and disappears at zero */
-    hitPart: function (name, damage) {
+    hitPart: function (name, damage, quiet) {
       var r = this.parts[name];
       if (!r) return;
       var d = Number(damage) || 1;
@@ -1222,7 +1261,7 @@
         if (r.group) r.group.position.y += 0.12;
         this.emit('armorchange', { name: name, armor: r.armor });
         if (r.armor === 0) {
-          if (this.onSay) this.onSay('الدرع اتكسر!');
+          if (this.onSay && !quiet) this.onSay('الدرع اتكسر!');
           if (this.onSound) this.onSound('boom');
           this.emit('armorbreak', { name: name });
         }
@@ -1231,7 +1270,7 @@
       r.health = (r.health === undefined ? 3 : r.health) - d;
       if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), r.hp);
       this.emit('hpchange', { name: name, health: r.health, max: r.hp });
-      if (this.onSay) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
+      if (this.onSay && !quiet) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
       if (r.health <= 0) { this.removePart(name); this.emit('kill', { name: name }); }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
     },

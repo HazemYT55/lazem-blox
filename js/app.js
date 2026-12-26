@@ -270,7 +270,8 @@
         power: [[980, 0.08], [1240, 0.12]], click: [[720, 0.06]], sparkle: [[1420, 0.06], [1760, 0.08]],
         bounce: [[420, 0.06], [640, 0.06]], splash: [[900, 0.05], [500, 0.1]], whoosh: [[1200, 0.05], [700, 0.08]],
         alarm: [[880, 0.09], [660, 0.09], [880, 0.09]], pop: [[1100, 0.05]], boom: [[120, 0.24]],
-        levelup: [[660, 0.08], [880, 0.08], [1100, 0.08], [1320, 0.14]]
+        levelup: [[660, 0.08], [880, 0.08], [1100, 0.08], [1320, 0.14]],
+        shot: [[1500, 0.04], [520, 0.07]]
       };
       var seq = tones[kind] || tones.beep;
       var at = now;
@@ -320,6 +321,12 @@
     };
     engine.onCoins = function (d) { addCoins(d); };
     engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
+    /* v15.36: the player really holds a weapon now, so the phone gets a fire button */
+    engine.onWeapon = function (kind) {
+      var has = !!kind;
+      document.body.classList.toggle('has-weapon', has);
+      if (has) toast('معاك ' + (kind === 'knife' ? 'سكينة' : 'مسدس') + ' — دوس «اضرب»', 2000);
+    };
     /* v15.15: the on-screen GUI a game builds itself */
     engine.onGui = function (cmd) { LZ.Gui.handle(cmd); };
     /* v15: the two lines a game can put on the screen itself */

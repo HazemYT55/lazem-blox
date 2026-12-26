@@ -249,6 +249,9 @@ body.has-touch .touch-pad.off{display:none}
   border:2px solid #ffffff2e;background:#0d1421b0;color:#e8eefc;font-family:inherit;
   font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px -12px #000}
 .tbtn.jump{right:18px;bottom:22px;width:92px;height:92px;background:#4f46e5cc}
+.tbtn.fire{display:none;right:120px;bottom:34px;width:78px;height:78px;background:#e2504acc;font-size:15px}
+body.has-weapon .tbtn.fire{display:block}
+body.game-has-fire .touch-pad .tbtn.fire{display:none}
 .tbtn.jump:active{transform:scale(.94);filter:brightness(1.1)}
 body.has-touch .chat{bottom:150px}
 body.has-touch .console{display:none}
@@ -513,7 +516,12 @@ canvas{ touch-action:none; display:block }
     width:104px; height:104px; font-size:18px;
     right:14px; bottom:calc(22px + env(safe-area-inset-bottom));
   }
+  .tbtn.fire{
+    width:88px; height:88px; font-size:16px;
+    right:128px; bottom:calc(30px + env(safe-area-inset-bottom));
+  }
   body.play-mode .toast{ top:auto; bottom:calc(150px + env(safe-area-inset-bottom)) }
+  body.play-mode.has-weapon .toast{ bottom:calc(232px + env(safe-area-inset-bottom)) }
 
   .modal-card{ width:96vw; padding:16px; border-radius:18px; max-height:88dvh }
   .b-body{ max-height:74dvh; border-radius:18px 18px 0 0; padding:12px }

@@ -156,6 +156,7 @@
     round: ['round', 'جولة'],
     knife: ['knife', 'سكينة'],
     gun: ['gun', 'مسدس'],
+    shoots: ['shoots', 'يضرب', 'يطلق'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
     rotate: ['rotate', 'لف'],
@@ -579,6 +580,10 @@
             else if (c.kw('leaves')) ev = { kind: 'leave', name: c.str() };
             else if (c.kw('jumps')) ev = { kind: 'jump' };
             else if (c.kw('falls')) ev = { kind: 'fall' };
+            else if (c.kw('shoots')) {
+              /* when player shoots do   /   when player shoots "وحش" do */
+              ev = (c.peek() && c.peek().type === 'str') ? { kind: 'shoot', name: c.str() } : { kind: 'shootany' };
+            }
             else if (c.kw('dies')) ev = { kind: 'dies' };
             else if (c.kw('joins')) ev = { kind: 'join' };
             else if (c.kw('near')) {
@@ -587,7 +592,7 @@
               if (c.kw('within')) nRad = c.num();
               ev = { kind: 'near', name: nName, radius: nRad };
             }
-            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near', L.no);
+            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots', L.no);
           }
           else if (c.peek() && c.peek().type === 'str') {
             /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
@@ -736,10 +741,16 @@
           if (c.isKw('seconds')) c.next();
           st = { type: 'round', seconds: rs, line: L.no }; break;
         }
-        case 'knife':
-          st = { type: 'weapon', weapon: 'knife', line: L.no }; break;
-        case 'gun':
-          st = { type: 'weapon', weapon: 'gun', line: L.no }; break;
+        case 'knife': {
+          var kd = 2;
+          if (c.peek() && c.peek().type === 'num') kd = c.num();
+          st = { type: 'weapon', weapon: 'knife', damage: kd, line: L.no }; break;
+        }
+        case 'gun': {
+          var gd = 1;
+          if (c.peek() && c.peek().type === 'num') gd = c.num();
+          st = { type: 'weapon', weapon: 'gun', damage: gd, line: L.no }; break;
+        }
         case 'hit': {
           var hn = c.str();
           var hd = 1;
@@ -1192,6 +1203,10 @@
         ['when "وحش" hp is less than 6 do', 'لما صحة البوس تنزل تحت 6 (المرحلة التانية)'],
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #4f46e5 armor 5 hp 8', 'درع للبوس: أول 5 ضربات بتكسر الدرع وبعدها الصحة'],
         ['when "بوس" armor is broken do', 'لما درع البوس يتكسر (مرة واحدة)'],
+        ['gun 1', 'يدّي اللاعب مسدس: بيضرب أبعد حاجة ليها صحة قدامه، والرقم = الضرر'],
+        ['knife 2', 'يدّي اللاعب سكينة: ضرر أعلى بس لازم تبقى قريب'],
+        ['when player shoots do', 'كل ما اللاعب يضرب بالسلاح'],
+        ['when player shoots "وحش" do', 'لما اللاعب يضرب الجزء ده بالسلاح'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

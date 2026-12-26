@@ -132,6 +132,11 @@
       else if (ev.kind === 'jump') this.engine.on('jump', handler);
       else if (ev.kind === 'fall') this.engine.on('fall', handler);
       else if (ev.kind === 'dies') this.engine.on('dies', handler);
+      else if (ev.kind === 'shootany') this.engine.on('shot', handler);
+      else if (ev.kind === 'shoot') {
+        var shootName = ev.name;
+        this.engine.on('shot', function (payload) { if (payload && payload.name === shootName) handler(payload); });
+      }
       else if (ev.kind === 'join') this.engine.on('join', handler);
       else if (ev.kind === 'timerend') this.engine.on('timerend', handler);
       else if (ev.kind === 'near') {
@@ -270,7 +275,7 @@
           case 'role': if (this.engine.setRole) this.engine.setRole(s.name); break;
           case 'roles': if (this.engine.autoRoles) this.engine.autoRoles(); break;
           case 'round': if (this.engine.startRound) this.engine.startRound(s.seconds); break;
-          case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon); break;
+          case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon, s.damage); break;
           case 'hit': if (this.engine.hitPart) this.engine.hitPart(s.name, s.damage); break;
           case 'team': if (this.engine.setTeam) this.engine.setTeam(s.name, s.score, s.op); break;
           case 'tween': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, s.seconds); break;
