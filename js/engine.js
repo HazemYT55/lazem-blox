@@ -971,6 +971,10 @@
       var m = this.parts[nm];
       if (!m) return;
       m.faller = false;
+      /* a shot is a small copy, not a second boss: no health bar, no boss size */
+      if (m.group) m.group.scale.setScalar(0.38);
+      m.hp = undefined; m.health = undefined;
+      if (m.hpBar && m.hpBar.sprite && m.group) { m.group.remove(m.hpBar.sprite); m.hpBar = null; }
       var px = this.player.pos.x - m.pos.x, py = (this.player.pos.y + 0.9) - m.pos.y, pz = this.player.pos.z - m.pos.z;
       var len = Math.sqrt(px * px + py * py + pz * pz) || 1;
       var sp = rec.shootSpeed || 14;
@@ -1157,7 +1161,15 @@
       mat.needsUpdate = true;
       setTimeout(function () {
         if (!mat) return;
-        if (mat.emissive && hadEmissive !== null) mat.emissive.setHex(hadEmissive);
+        if (mat.emissive && hadEmissive !== null) {
+          var sp = (r && r.spec) || {};
+          if (sp.neon || sp.glow || sp.partType === 'coin') {
+            /* the colour may have changed during the flash: rebuild the glow from it */
+            mat.emissive = new THREE.Color(mat.color).multiplyScalar(sp.neon ? 1 : 0.22);
+          } else {
+            mat.emissive.setHex(hadEmissive);
+          }
+        }
         mat.needsUpdate = true;
       }, 160);
     },
