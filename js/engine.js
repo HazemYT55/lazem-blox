@@ -1391,12 +1391,12 @@
       else { tx = p.pos.x + Math.sin(p.facing) * 8; ty = p.pos.y + 1; tz = p.pos.z + Math.cos(p.facing) * 8; }
       var stone = this._stone;
       if (!stone) {
-        stone = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9 }));
+        stone = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe8edf2, emissive: 0x2a3140, roughness: 0.6 }));
         stone.castShadow = true;
         this.scene.add(stone);
         this._stone = stone;
       }
-      stone.position.set(tx, ty, tz);
+      stone.position.set(tx, ty - 0.55, tz);
       stone.visible = true;
       this._stoneT = 4;
       var heard = 0;
@@ -2039,7 +2039,7 @@
             var inv = br.investigate;
             var ivx = inv.x - br.pos.x, ivz = inv.z - br.pos.z;
             var ivd = Math.sqrt(ivx * ivx + ivz * ivz) || 1;
-            if (ivd > 0.5) {
+            if (ivd > 1.8) {
               var ivs = Math.min(ivd, gspd * dt);
               br.pos.x += (ivx / ivd) * ivs;
               br.pos.z += (ivz / ivd) * ivs;
