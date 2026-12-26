@@ -303,7 +303,7 @@
       }
       if (m.t === 'chat') {
         var f = LZ.Safety.filterChat(m.text);
-        if (this.handlers.chat) this.handlers.chat(m.id, m.name, f.ok ? f.text : '🚫');
+        if (this.handlers.chat) this.handlers.chat(m.id, m.name, f.ok ? f.text : '(ممنوع)');
       }
     },
 

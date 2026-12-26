@@ -59,7 +59,7 @@
       for (var i = 0; i < PII.length; i++) cleaned = cleaned.replace(PII[i].re, PII[i].tag);
       var bad = hits(cleaned);
       if (bad.length) {
-        return { ok: false, text: '🚫 رسالة ممنوعة', blocked: true };
+        return { ok: false, text: 'رسالة ممنوعة', blocked: true };
       }
       return { ok: true, text: cleaned, blocked: false };
     },

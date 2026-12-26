@@ -81,7 +81,7 @@
     els.gameTitle.textContent = entry.title;
     renderMine();
     log('اتحفظت: ' + entry.title, 'ok');
-    toast('اتحفظت ✅');
+    toast('اتحفظت');
   }
 
   /* ---------------- console ---------------- */
@@ -324,7 +324,7 @@
     engine = LZ.Engine.create(els.stage);
     engine.onSay = function (t) { toast(t); log('say: ' + t, 'info'); };
     engine.onHint = function (t) { toast(t, 1400); log('hint: ' + t, 'info'); };
-    engine.onBadge = function (n) { toast('🏅 شارة جديدة: ' + n, 2600); log('badge: ' + n, 'info'); };
+    engine.onBadge = function (n) { toast('شارة جديدة: ' + n, 2600); log('badge: ' + n, 'info'); };
     engine.onTitle = function (t) { bigTitle(t); log('title: ' + t, 'info'); };
     engine.onButton = function (label, fn) { addGameButton(label, fn); };
     engine.onSound = function (name) {
@@ -376,7 +376,7 @@
       els.hudScore.textContent = 'النقاط ' + s + ' / ' + (g || '∞');
     };
     engine.onEvent = function (name) {
-      if (name === 'win') { toast('كسبت! 🎉', 2000); log('🎉 كسبت اللعبة', 'ok'); endScreen(true); }
+      if (name === 'win') { toast('كسبت!', 2000); log('كسبت اللعبة', 'ok'); endScreen(true); }
       if (name === 'lose') { toast('خسرت', 2000); log('خسرت', 'err'); endScreen(false); }
       if (name === 'fall') { log('وقعت من العالم — رجعت للنص', 'warn'); }
     };
