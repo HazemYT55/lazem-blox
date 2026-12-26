@@ -587,10 +587,21 @@
             else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near', L.no);
           }
           else if (c.peek() && c.peek().type === 'str') {
-            /* when "وحش" dies do - a part or boss reaching zero health */
+            /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
             var pdName = c.str();
-            c.needKw('dies', 'محتاج "dies" بعد اسم الجزء: when "وحش" dies do');
-            ev = { kind: 'partdies', name: pdName };
+            if (c.isKw('hp')) {
+              c.next();
+              c.needKw('is', 'محتاج "is" بعد hp');
+              var hpOp = '<';
+              if (c.kw('less')) { c.needKw('than'); hpOp = '<'; }
+              else if (c.kw('more')) { c.needKw('than'); hpOp = '>'; }
+              else if (c.kw('not')) { c.next(); hpOp = '<'; }
+              var hpVal = c.num();
+              ev = { kind: 'parthp', name: pdName, op: hpOp, value: hpVal };
+            } else {
+              c.needKw('dies', 'محتاج "dies" بعد اسم الجزء: when "وحش" dies do');
+              ev = { kind: 'partdies', name: pdName };
+            }
           }
           else if (c.kw('timer')) {
             c.needKw('ends', 'محتاج "ends" بعد timer');
@@ -1170,6 +1181,7 @@
         ['part platform "مصعد" at 0 1 -6 size 4 0.6 4 lift "زر" liftspeed 5', 'مصعد بيطلع وانت ماسك الزرار وينزل لما تسيبه'],
         ['part ball "قذيفة" at 0 3 -12 size 1 1 1 color #e2504a damage 10 shoot 1.5 shootspeed 12', 'بضرب قذيفة ناحية اللاعب كل 1.5 ثانية (shoot = كل كام ثانية)'],
         ['when "وحش" dies do', 'لما جزء يخلص دمه (boss)'],
+        ['when "وحش" hp is less than 6 do', 'لما صحة البوس تنزل تحت 6 (المرحلة التانية)'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

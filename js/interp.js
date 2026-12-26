@@ -96,6 +96,14 @@
         this.engine.on('touch:' + ev.name, handler);
       }
       else if (ev.kind === 'tap') this.engine.on('tap:' + ev.name, handler);
+      else if (ev.kind === 'parthp') {
+        var hpName = ev.name, hpOp = ev.op, hpVal = ev.value, hpFired = false;
+        this.engine.on('hpchange', function (payload) {
+          if (!payload || payload.name !== hpName || hpFired) return;
+          var h = Number(payload.health);
+          if ((hpOp === '<' && h < hpVal) || (hpOp === '>' && h > hpVal)) { hpFired = true; handler(payload); }
+        });
+      }
       else if (ev.kind === 'partdies') {
         var wantName = ev.name;
         this.engine.on('kill', function (payload) { if (payload && payload.name === wantName) handler(payload); });

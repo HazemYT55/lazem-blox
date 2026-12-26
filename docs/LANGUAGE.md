@@ -668,6 +668,20 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## البوس بمرحلتين (v15.38)
+
+`when "اسم البوس" hp is less than N do ... end` بيتنفّذ أول ما صحة الجزء تنزل تحت N، ومرة واحدة بس. بيه بينعمل المرحلة التانية: البوس يجري، يطلّع مساعد، والشاشة تتغيّر. وفيه كمان `hp is more than N`.
+
+```
+part box "وحش" at 0 1.5 -16 size 3 3 3 color #e2504a hp 12 shoot 2.4 damage 10
+when "وحش" hp is less than 7 do
+  chase "وحش" speed 3.5
+  spawn "مساعد" at 6 1 -16
+  shake 1
+  sound "alarm"
+end
+```
+
 ## عدّادات المهمة (v15.37)
 
 `count "اسم"` على أي جزء: كل ما اللاعب يلمسه (أو يقف عليه لو جزء صلب) عدّاد بالاسم ده بيزيد واحد. و`gui counter "اسم" "عنوان" var "اسم العدّاد"` بيوري القيمة على الشاشة. وفي كود: `count "اسم" + 1` أو `- 1` أو `= 0`، وبتقارن بـ `if اسم is more than 2`.

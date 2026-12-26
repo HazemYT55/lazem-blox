@@ -1217,6 +1217,7 @@
       var d = Number(damage) || 1;
       r.health = (r.health === undefined ? 3 : r.health) - d;
       if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), r.hp);
+      this.emit('hpchange', { name: name, health: r.health, max: r.hp });
       if (this.onSay) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
       if (r.health <= 0) { this.removePart(name); this.emit('kill', { name: name }); }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
