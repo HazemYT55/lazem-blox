@@ -2001,8 +2001,13 @@
         if (br.sight > 0) {
           var gdx2 = p.pos.x - br.pos.x, gdz2 = p.pos.z - br.pos.z;
           var gd2 = Math.sqrt(gdx2 * gdx2 + gdz2 * gdz2) || 1;
-          var gspd = br.walkSpeed || 7;
-          if (gd2 <= br.sight && !this.playerHidden) {
+          /* the alarm makes every guard sharper: wider sight and quicker feet with each step */
+          var aLvl = (this.state && this.state.alarmMax > 0) ? (this.state.alarm || 0) : 0;
+          var sightNow = br.sight + aLvl * 2;
+          var gspd = (br.walkSpeed || 7) + aLvl * 1.5;
+          br.sightNow = sightNow;
+          br.speedNow = gspd;
+          if (gd2 <= sightNow && !this.playerHidden) {
             if (!br.chasing) {
               br.chasing = true;
               br.investigate = null;

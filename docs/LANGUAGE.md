@@ -668,6 +668,21 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## الإنذار بيصعّب المطاردة (v15.65)
+
+مع `alarm 3`، كل خطوة في الإنذار بتخلّي كل حارس عنده `sight` أخطر: نظره بيزيد **2 متر** وسرعته بتزيد **1.5** مع كل خطوة. مفيش كود زيادة — نفس `alarm` بس.
+
+```
+alarm 3
+part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 color #c0392b sight 5 path "-6 1 -12" "6 1 -12" pace 4 label "حارس"
+
+when alarm is 2 do
+  gui set "نظر" text "نظر الحارس: 9 — أسرع كمان"
+end
+```
+
+نظر الحارس 5 في الأول، 7 بعد أول مرة، 9 بعد تاني مرة.
+
 ## الإنذار (v15.64)
 
 `alarm 3` في أول اللعبة بيعمل عدّاد إنذار: كل مرة حارس عنده `sight` يشوفك، الإنذار بيزيد واحد. `alarm` قيمة تقدر تقارنها في `if`، وفيه `when alarm is 2 do` و`when alarm is full do`. `gui bar ... auto alarm number` بيعرض الشريط.
