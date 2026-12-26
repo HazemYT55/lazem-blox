@@ -35,6 +35,10 @@
         else first.push(qs);
       }
       this._baseGui = first.filter(function (x) { return x.type === 'guiblock'; });
+      /* sky, ground, speed and the rest belong to the whole game, not one stage */
+      this._baseSettings = first.filter(function (x) {
+        return ['world', 'sky', 'ground', 'gravity', 'speed', 'jump', 'goal', 'camera'].indexOf(x.type) >= 0;
+      });
       var topFirst = this._applyStatements(first);
       var selfIn = this;
       if (this.engine.on) this.engine.on('guiinput', function (p) { if (p) selfIn.vars.typed = String(p.value || ''); });
@@ -113,6 +117,18 @@
       var keepScore = Number(st0.score) || 0;
       this.currentLevel = next;
       this.engine.clearWorld();
+      var baseSet = this._baseSettings || [];
+      for (var b0 = 0; b0 < baseSet.length; b0++) {
+        var bs = baseSet[b0];
+        if (bs.type === 'world') this.engine.setWorldName(bs.name);
+        else if (bs.type === 'sky') this.engine.setSky(bs.color);
+        else if (bs.type === 'ground') this.engine.setGround(bs.size, bs.color);
+        else if (bs.type === 'gravity') this.engine.setGravity(this.evalExpr(bs.expr));
+        else if (bs.type === 'speed') this.engine.setSpeed(this.evalExpr(bs.expr));
+        else if (bs.type === 'jump') this.engine.setJump(this.evalExpr(bs.expr));
+        else if (bs.type === 'goal') this.engine.setGoal(bs.value);
+        else if (bs.type === 'camera') this.engine.setCameraMode(bs.mode, bs.pos, bs.look);
+      }
       this.engine.state.items = keepItems;
       this.engine.state.itemCounts = keepCounts;
       this.engine.state.kept = keepKept;
