@@ -312,7 +312,8 @@
       var n = (typeof it === 'string') ? 1 : (Number(it.count) || 1);
       var chip = document.createElement('span');
       chip.className = 'item-chip';
-      chip.textContent = n > 1 ? (name + ' ×' + n) : name;
+      /* «ذهب (3)» reads right in Arabic; a bare × lands on the wrong side in RTL */
+      chip.textContent = n > 1 ? (name + ' (' + n + ')') : name;
       el.appendChild(chip);
     });
     el.classList.remove('hidden');
