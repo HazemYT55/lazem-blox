@@ -881,6 +881,7 @@
         liftSpeed: p.liftSpeed !== undefined ? Number(p.liftSpeed) : 4,
         path: (p.path && p.path.length > 1) ? p.path : null,
         pace: p.pace !== undefined ? Number(p.pace) : 4,
+        walkSpeed: p.walkSpeed !== undefined ? Number(p.walkSpeed) : 7,
         pathI: 1,
         faller: !!p.faller
       };
@@ -1051,6 +1052,36 @@
     setPartColor: function (name, c) {
       var r = this.parts[name]; if (!r) return;
       r.mat.color = new THREE.Color(c);
+    },
+
+    /* change one property of a part while the game is running (set "بوس" speed 12) */
+    setPartProp: function (name, prop, value) {
+      var r = this.parts[name]; if (!r) return false;
+      var v = Number(value);
+      switch (prop) {
+        case 'speed': r.walkSpeed = Math.max(0.5, v || 7); break;
+        case 'pace': r.pace = Math.max(0.5, v || 4); break;
+        case 'follow': r.follow = Math.max(0, v || 0); break;
+        case 'damage': r.damage = Math.max(0, v || 0); break;
+        case 'knock': r.knock = Math.max(0, v || 0); break;
+        case 'dodge': r.dodge = Math.max(0, v || 0); break;
+        case 'shoot': r.shoot = Math.max(0, v || 0); r.shootAcc = 0; break;
+        case 'shootspeed': r.shootSpeed = Math.max(1, v || 14); break;
+        case 'attack': r.attack = Math.max(0, v || 0); break;
+        case 'regen': r.regen = Math.max(0, v || 0); break;
+        case 'armor': r.armor = Math.max(0, v || 0); break;
+        case 'hp': {
+          var maxHp = Math.max(1, v || 1);
+          r.hp = maxHp;
+          if (r.health === undefined || r.health > maxHp) r.health = maxHp;
+          if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), maxHp);
+          break;
+        }
+        case 'color': this.setPartColor(name, value); break;
+        default: return false;
+      }
+      this.emit('setprop', { name: name, prop: prop, value: value });
+      return true;
     },
 
     movePartBy: function (name, d) {
@@ -1767,7 +1798,7 @@
               br.group.rotation.y = Math.atan2(tdx, tdz);
             }
           } else if (fd > br.follow) {
-            var fstep = Math.min(fd - br.follow, 7 * dt);
+            var fstep = Math.min(fd - br.follow, (br.walkSpeed || 7) * dt);
             br.pos.x -= (fdx / fd) * fstep;
             br.pos.z -= (fdz / fd) * fstep;
             br.group.position.copy(br.pos);

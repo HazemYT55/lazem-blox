@@ -386,6 +386,7 @@
           case 'sky': this.engine.setSky(s.color); break;
           case 'weather': this.engine.setWeather(s.kind); break;
           case 'unlock': this.engine.unlockPart(s.name); break;
+          case 'setprop': if (this.engine.setPartProp) this.engine.setPartProp(s.name, s.prop, s.value); break;
           case 'buy': {
             this.owned = this.owned || {};
             var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);

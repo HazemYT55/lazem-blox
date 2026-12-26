@@ -232,12 +232,33 @@
     andkw: ['and', 'و'],
     orkw: ['or', 'أو'],
     close: ['close', 'اقفل'],
+    change: ['change', 'غير', 'بدل'],
     teleportpart: ['teleportpart', 'انقل_الجزء']
   };
 
   var ALIAS = Object.create(null);
   (function () {
     for (var canon in KW) for (var j = 0; j < KW[canon].length; j++) ALIAS[KW[canon][j]] = canon;
+  })();
+  /* set "بوس" speed 10 — the properties a game can change while it runs */
+  var PROPS = {
+    speed: ['speed', 'سرعة', 'حركة'],
+    pace: ['pace', 'خطوة'],
+    follow: ['follow', 'مسافة'],
+    damage: ['damage', 'ضرر'],
+    knock: ['knock', 'دفع'],
+    dodge: ['dodge', 'تفادي'],
+    shoot: ['shoot', 'نار', 'اطلاق'],
+    shootspeed: ['shootspeed', 'سرعة_الرصاص'],
+    attack: ['attack', 'هجوم'],
+    regen: ['regen', 'شفاء'],
+    armor: ['armor', 'درع'],
+    hp: ['hp', 'دم', 'صحة'],
+    color: ['color', 'لون']
+  };
+  var PROP_ALIAS = Object.create(null);
+  (function () {
+    for (var pk in PROPS) for (var pj = 0; pj < PROPS[pk].length; pj++) PROP_ALIAS[PROPS[pk][pj]] = pk;
   })();
   var TYPE_ALIAS = Object.create(null);
   (function () {
@@ -951,7 +972,7 @@
                      team: 'team', 'فريق': 'team',
                      slider: 'slider', 'سلايدر': 'slider', 'شريط_سحب': 'slider', 'مسطرة': 'slider',
                      pop: 'pop', 'نبض': 'pop', shake: 'shake', 'هز': 'shake', slide: 'slide', 'زحلق': 'slide',
-                     set: 'set', setkw: 'set', 'غير': 'set' };
+                     set: 'set', setkw: 'set', change: 'set', 'غير': 'set', 'بدل': 'set' };
           var gAct = c.next();
           var gKind = gAct ? (GA[String(gAct.value).toLowerCase()] || GA[gAct.value] || null) : null;
           if (!gKind) err('بعد gui محتاج: text / panel / bar / button / counter / timer / best / team / pad / jump / list / input / slider / menu / dialog / image / board / show / hide / set', L.no);
@@ -1102,6 +1123,18 @@
           st = { type: 'move', name: mvName, delta: [c.num(), c.num(), c.num()], line: L.no }; break;
         case 'color':
           st = { type: 'setcolor', name: c.str(), color: c.color(), line: L.no }; break;
+        case 'change': {
+          /* change "بوس" speed 10 — like changing part.Speed in Roblox, while the game runs */
+          var spName = c.str();
+          var spTok = c.peek();
+          if (!spTok || (spTok.type !== 'id' && spTok.type !== 'kw')) err('بعد change محتاج اسم الخاصية: change "بوس" speed 10', L.no);
+          var spCanon = PROP_ALIAS[String(spTok.value).toLowerCase()];
+          if (!spCanon) err('خاصية مش معروفة: "' + spTok.value + '". المتاح: speed / pace / follow / damage / knock / dodge / shoot / shootspeed / attack / regen / armor / hp / color', L.no);
+          c.next();
+          var spVal = (spCanon === 'color') ? c.color() : c.num();
+          st = { type: 'setprop', name: spName, prop: spCanon, value: spVal, line: L.no };
+          break;
+        }
         case 'teleport': {
           if (c.isKw('player')) c.next();
           c.needKw('to', 'محتاج "to" بعد teleport');
@@ -1303,6 +1336,10 @@
         ['when player shoots "وحش" do', 'لما اللاعب يضرب الجزء ده بالسلاح'],
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #e2504a hp 10 regen 2', 'regen: البوس بيرجّع 2 صحة كل ثانية لو بطّلت تضربه'],
         ['when "بوس" healed do', 'لما صحة الجزء ترجع كاملة تاني'],
+        ['set "بوس" speed 12', 'غيّر خاصية جزء وانت بتلعب: سرعة المشي'],
+        ['set "بوس" color #e2504a', 'غيّر لون الجزء في نص اللعبة (مرحلة تانية)'],
+        ['set "بوس" shoot 1', 'خلّي البوس يرمي أسرع (كل كام ثانية)'],
+        ['when "بوس" hp is less than 12 do', 'أول ما دم البوس ينزل تحت 12 — بداية المرحلة التانية'],
         ['part wall "باب" at 0 1.5 -12 size 4 3 0.4 color #4f46e5 locked', 'باب مقفول: مش هتعدّي منه غير لما تلاقي المفتاح'],
         ['part box "مفتاح" at -6 1 -6 size 0.8 0.8 0.8 color #f2c14e key "باب"', 'مفتاح بيفتح الباب اللي اسمه ده'],
         ['when "باب" unlocks do', 'لما الباب يتفتح بالمفتاح'],
