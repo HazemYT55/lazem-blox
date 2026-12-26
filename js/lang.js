@@ -242,6 +242,8 @@
     carry: ['carry', 'حط', 'هات'],
     drop: ['drop', 'شيل'],
     has: ['has', 'معايا'],
+    itemcount: ['amount', 'كام', 'كمية'],
+    allof: ['all', 'الكل'],
     gets: ['gets', 'خد'],
     throwstone: ['throw', 'ارمي', 'ارم'],
     hears: ['hears', 'سمع'],
@@ -446,9 +448,17 @@
       return { type: 'var', name: 'لفات' };
     }
     if (t.type === 'kw' && t.value === 'has') {
-      /* has "سيف" reads as 1 while the player carries it */
+      /* has "سيف" reads as 1 while the player carries it;
+         has "ذهب" 3 reads as 1 only when he carries at least three */
       c.next();
-      return { type: 'has', name: c.str() };
+      var hasName = c.str(), hasN = 1;
+      if (c.peek() && c.peek().type === 'num') hasN = Math.max(1, Math.floor(c.num()));
+      return { type: 'has', name: hasName, count: hasN };
+    }
+    if (t.type === 'kw' && t.value === 'itemcount') {
+      /* amount "ذهب" reads how many of it the bag holds */
+      c.next();
+      return { type: 'amount', name: c.str() };
     }
     if (t.type === 'kw' && t.value === 'owned') {
       /* owned "سيف" reads as 1 after the player bought it, 0 before */
@@ -493,10 +503,17 @@
           st = { type: 'unlock', name: c.str(), line: L.no }; break;
         }
         case 'carry': {
-          st = { type: 'give', name: c.str(), line: L.no }; break;
+          /* carry "ذهب" 3 — the number is how many go in the bag (default 1) */
+          var carName = c.str(), carN = 1;
+          if (c.peek() && c.peek().type === 'num') carN = Math.max(1, Math.floor(c.num()));
+          st = { type: 'give', name: carName, count: carN, line: L.no }; break;
         }
         case 'drop': {
-          st = { type: 'drop', name: c.str(), line: L.no }; break;
+          /* drop "ذهب" 2 takes two out; drop "ذهب" all empties that stack */
+          var drName = c.str(), drN = 1;
+          if (c.peek() && c.peek().type === 'kw' && c.peek().value === 'allof') { c.next(); drN = 'all'; }
+          else if (c.peek() && c.peek().type === 'num') drN = Math.max(1, Math.floor(c.num()));
+          st = { type: 'drop', name: drName, count: drN, line: L.no }; break;
         }
         case 'buy': {
           var buyName = c.str();
@@ -1439,8 +1456,12 @@
         ['when player unhides do', 'لما تطلع من مكان الاختباء'],
         ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
         ['carry "سيف"', 'حطّ سيف في حقيبة اللاعب (بيبان في شريط تحت)'],
+        ['carry "ذهب" 3', 'حطّ 3 قطع ذهب — الشريط بيكتب «ذهب ×3»'],
         ['drop "سيف"', 'شيل السيف من الحقيبة'],
+        ['drop "ذهب" all', 'فضّي رصة الذهب كلها'],
         ['if has "سيف" then', 'لو اللاعب معاه السيف'],
+        ['if has "ذهب" 3 then', 'لو معاه 3 قطع ذهب على الأقل'],
+        ['if amount "ذهب" is 3 then', 'لو عدد اللي معاه بالظبط 3'],
         ['when player gets "سيف" do', 'لما اللاعب ياخد السيف'],
         ['part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 sight 8 beam', 'حارس بكشاف: بيشوف قدامه بس في المخروط اللي باين'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],

@@ -243,7 +243,10 @@
         return this.vars[e.name] || 0;
       }
       if (e.type === 'has') {
-        return (this.engine.hasItem && this.engine.hasItem(e.name)) ? 1 : 0;
+        return (this.engine.hasItem && this.engine.hasItem(e.name, e.count)) ? 1 : 0;
+      }
+      if (e.type === 'amount') {
+        return (this.engine.countItem && this.engine.countItem(e.name)) || 0;
       }
       if (e.type === 'owned') {
         if (this.owned && this.owned[e.name]) return 1;
@@ -291,10 +294,17 @@
       if (this.engine && this.engine.state && this.engine.state.vars) this.vars = this.engine.state.vars;
     },
     execBlock: function (body, payload) {
-      /* `touched` is the part that fired this touch event, so one block can serve every coin */
+      /* read the live variable bag before writing to it, or `touched` lands on a stale copy */
+      this._syncVars();
+      /* `touched` is the part that fired this touch event, so one block can serve every coin.
+         A handler that runs inside this one (say `when player gets` inside `when player touches`)
+         sets it too, so put the outer name back when the inner block is done. */
+      var prevTouched = this.vars.touched, prevTapped = this.vars.tapped;
       if (payload && payload.name) this.vars.touched = payload.name;
       if (payload && payload.item) this.vars.tapped = payload.item;
       for (var i = 0; i < body.length; i++) this.exec(body[i], payload);
+      this.vars.touched = prevTouched;
+      this.vars.tapped = prevTapped;
     },
 
     exec: function (s) {
@@ -400,8 +410,8 @@
           }
           case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
           case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
-          case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name); break;
-          case 'drop': if (this.engine.takeItem) this.engine.takeItem(s.name); break;
+          case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name, s.count); break;
+          case 'drop': if (this.engine.takeItem) this.engine.takeItem(s.name, s.count); break;
           case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;
           case 'jump': if (this.engine.setJump) this.engine.setJump(this.evalExpr(s.expr)); break;
           case 'gravity': if (this.engine.setGravity) this.engine.setGravity(this.evalExpr(s.expr)); break;

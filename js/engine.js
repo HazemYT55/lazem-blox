@@ -194,7 +194,7 @@
     this.keys = Object.create(null);
     this.touchMove = null; /* {x,z} from the on-screen joystick, screen-relative like the keys */
     this.state = {
-      running: false, won: false, lost: false, score: 0, goal: 0, alarm: 0, alarmMax: 0, items: [],
+      running: false, won: false, lost: false, score: 0, goal: 0, alarm: 0, alarmMax: 0, items: [], itemCounts: {},
       gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
       cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1, badges: []
     };
@@ -1399,30 +1399,50 @@
     say: function (text) { if (this.onSay) this.onSay(text); },
 
     /* a tiny inventory: names the player carries, shown in a strip under the game */
-    giveItem: function (name) {
+    giveItem: function (name, count) {
       var n = String(name || '').trim();
       if (!n) return;
+      var add = Math.max(1, Math.floor(Number(count) || 1));
       var items = this.state.items || (this.state.items = []);
-      if (items.indexOf(n) < 0) {
-        items.push(n);
-        if (this.onItems) this.onItems(items.slice());
-        if (this.onSound) this.onSound('power');
-        this.emit('itemget', { name: n });
-      }
+      var counts = this.state.itemCounts || (this.state.itemCounts = {});
+      counts[n] = (counts[n] || 0) + add;
+      if (items.indexOf(n) < 0) items.push(n);
+      if (this.onItems) this.onItems(this.itemList());
+      if (this.onSound) this.onSound('power');
+      this.emit('itemget', { name: n, count: counts[n], amount: add });
     },
-    takeItem: function (name) {
+    takeItem: function (name, count) {
       var n = String(name || '').trim();
       var items = this.state.items || [];
-      var at = items.indexOf(n);
-      if (at >= 0) {
-        items.splice(at, 1);
-        this.state.items = items;
-        if (this.onItems) this.onItems(items.slice());
-        this.emit('itemlost', { name: n });
-      }
+      var counts = this.state.itemCounts || (this.state.itemCounts = {});
+      if (items.indexOf(n) < 0) return;
+      var have = counts[n] || 1;
+      var take = (count === 'all') ? have : Math.max(1, Math.floor(Number(count) || 1));
+      take = Math.min(take, have);
+      var left = have - take;
+      if (left > 0) counts[n] = left; else delete counts[n];
+      if (left === 0) items.splice(items.indexOf(n), 1);
+      this.state.items = items;
+      if (this.onItems) this.onItems(this.itemList());
+      this.emit('itemlost', { name: n, count: left, amount: take });
     },
-    hasItem: function (name) {
-      return (this.state.items || []).indexOf(String(name || '').trim()) >= 0;
+    hasItem: function (name, count) {
+      var n = String(name || '').trim();
+      var counts = this.state.itemCounts || {};
+      var have = counts[n] || ((this.state.items || []).indexOf(n) >= 0 ? 1 : 0);
+      var need = Math.max(1, Math.floor(Number(count) || 1));
+      return have >= need;
+    },
+    countItem: function (name) {
+      var n = String(name || '').trim();
+      var counts = this.state.itemCounts || {};
+      if (counts[n] !== undefined) return counts[n];
+      return ((this.state.items || []).indexOf(n) >= 0) ? 1 : 0;
+    },
+    /* what the strip draws: every carried name with how many of it */
+    itemList: function () {
+      var counts = this.state.itemCounts || {};
+      return (this.state.items || []).map(function (n) { return { name: n, count: counts[n] || 1 }; });
     },
 
     setAlarm: function (max) {
@@ -1810,7 +1830,7 @@
       Object.keys(this.remotes).forEach(function (k) { self.removeRemote(k); });
       this.listeners = Object.create(null);
       this.state = {
-        running: this.state.running, won: false, lost: false, score: 0, goal: 0, alarm: 0, items: [],
+        running: this.state.running, won: false, lost: false, score: 0, goal: 0, alarm: 0, items: [], itemCounts: {},
         gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
         cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1
       };

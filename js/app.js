@@ -307,10 +307,12 @@
     var items = (list || []).filter(function (x) { return x; });
     if (!items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
     el.innerHTML = '';
-    items.forEach(function (name) {
+    items.forEach(function (it) {
+      var name = (typeof it === 'string') ? it : it.name;
+      var n = (typeof it === 'string') ? 1 : (Number(it.count) || 1);
       var chip = document.createElement('span');
       chip.className = 'item-chip';
-      chip.textContent = name;
+      chip.textContent = n > 1 ? (name + ' ×' + n) : name;
       el.appendChild(chip);
     });
     el.classList.remove('hidden');
