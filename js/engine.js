@@ -1697,7 +1697,30 @@
         if (br.follow) {
           var fdx = br.pos.x - p.pos.x, fdz = br.pos.z - p.pos.z;
           var fd = Math.sqrt(fdx * fdx + fdz * fdz) || 1;
-          if (fd > br.follow) {
+          /* a pet with `attack` runs at a nearby enemy instead of waiting behind the player */
+          var petTarget = null;
+          if (br.attack > 0) {
+            var ptBest = 8.5;
+            for (var pk in this.parts) {
+              var pe = this.parts[pk];
+              if (!pe || pe === br || pe.attack > 0 || pe.waves > 0 || pe.spawner > 0) continue;
+              if (!(pe.hp > 0 || pe.armor > 0)) continue;
+              if (pe.health !== undefined && pe.health <= 0) continue;
+              var pd = Math.sqrt(Math.pow(pe.pos.x - p.pos.x, 2) + Math.pow(pe.pos.z - p.pos.z, 2));
+              if (pd < ptBest) { ptBest = pd; petTarget = pe; }
+            }
+          }
+          if (petTarget) {
+            var tdx = petTarget.pos.x - br.pos.x, tdz = petTarget.pos.z - br.pos.z;
+            var td = Math.sqrt(tdx * tdx + tdz * tdz) || 1;
+            if (td > 1.6) {
+              var tstep = Math.min(td - 1.6, 9 * dt);
+              br.pos.x += (tdx / td) * tstep;
+              br.pos.z += (tdz / td) * tstep;
+              br.group.position.copy(br.pos);
+              br.group.rotation.y = Math.atan2(tdx, tdz);
+            }
+          } else if (fd > br.follow) {
             var fstep = Math.min(fd - br.follow, 7 * dt);
             br.pos.x -= (fdx / fd) * fstep;
             br.pos.z -= (fdz / fd) * fstep;
