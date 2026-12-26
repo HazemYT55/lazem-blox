@@ -36,6 +36,8 @@
       }
       this._baseGui = first.filter(function (x) { return x.type === 'guiblock'; });
       this.levelCount = 1 + Object.keys(this.levels || {}).length;
+      this.engine.state.level = 1;
+      this.engine.state.levelTotal = this.levelCount;
       /* sky, ground, speed and the rest belong to the whole game, not one stage */
       this._baseSettings = first.filter(function (x) {
         return ['world', 'sky', 'ground', 'gravity', 'speed', 'jump', 'goal', 'camera'].indexOf(x.type) >= 0;
@@ -118,6 +120,7 @@
       var keepKept = JSON.parse(JSON.stringify(st0.kept || {}));
       var keepScore = Number(st0.score) || 0;
       this.currentLevel = next;
+      if (this.engine.screenFade) this.engine.screenFade(420);
       this.engine.clearWorld();
       var baseSet = this._baseSettings || [];
       for (var b0 = 0; b0 < baseSet.length; b0++) {
@@ -142,6 +145,7 @@
       this.engine.player.pos.set(sp0[0], sp0[1], sp0[2]);
       this.engine.player.vel.set(0, 0, 0);
       this.engine.state.level = next;
+      this.engine.state.levelTotal = this.levelCount || next;
 
       /* begin() clears the on-screen widgets, so build the shared HUD again for this stage */
       var baseGui = this._baseGui || [];

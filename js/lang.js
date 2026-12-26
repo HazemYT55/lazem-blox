@@ -1175,7 +1175,8 @@
                              badges: 'badges', 'شارات': 'badges',
                              timer: 'timer', 'وقت': 'timer', time: 'timer',
                              shield: 'shield', 'درع': 'shield', 'حماية': 'shield',
-                             alarm: 'alarm', 'إنذار': 'alarm' };
+                             alarm: 'alarm', 'إنذار': 'alarm',
+                             level: 'level', levelkw: 'level', 'مرحلة': 'level' };
                 if (aMap[aRaw]) { c.next(); aVal = aMap[aRaw]; }
                 else if (aTok.type === 'id') {
                   /* a bare part name also works: gui bar "البوس" ... auto boss */
@@ -1642,6 +1643,7 @@
         ['gui bar "صحة" at 8 84 size 62 4 color #e2504a auto health number', 'شريط بيتحرك لوحده ومكتوب عليه الرقم'],
         ['gui bar "وقت" at 8 88 size 62 4 color #4f46e5 auto timer', 'شريط بينقص لوحده مع الوقت'],
         ['gui text "عدّاد" "0" at 62 5 font 18 color #ffd166 auto score', 'نص بيعرض النقاط لوحده'],
+        ['gui text "مرحلة" "1" at 60 5 font 14 color #ffd166 auto level', 'نص بيعرض «2 / 3» لوحده في الألعاب اللي فيها مراحل'],
         ['gui bar "البوس" at 20 6 size 60 4 color #e2504a auto "وحش"', 'شريط صحة البوس بيتبع الجزء اللي اسمه وحش'],
         ['speed slider', 'السرعة بقت من شريط السحب'],
         ['gui pad "اسهم" at 6 70 size 30 22', 'أسهم تحرّك اللاعب بصباعك'],

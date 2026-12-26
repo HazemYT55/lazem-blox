@@ -1667,6 +1667,8 @@
       }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
     },
+    /* a quick black fade across the screen, used between stages */
+    screenFade: function (ms) { if (this.onScreenFade) this.onScreenFade(Number(ms) || 420); },
     hint: function (text) { if (this.onHint) this.onHint(text); else if (this.onSay) this.onSay(text); },
     title: function (text) { if (this.onTitle) this.onTitle(text); },
     sound: function (name) { if (this.onSound) this.onSound(name); },

@@ -2692,6 +2692,7 @@
         'gui text "عنوان" "المراحل" at 7 3.5 font 12 color #ffffff',
         'gui text "خبر" "المرحلة 1 — اوصل للباب" at 7 70 font 12 color #ffffff',
         'gui counter "نقاط" at 60 20 size 32 6',
+        'gui text "مرحلة" "1" at 6 20 font 14 color #ffd166 auto level',
         'gui bag "شنطة" at 6 44 size 40 20',
         'gui bar "صحة" at 8 84 size 62 4 color #2fa84f auto health number',
         '',

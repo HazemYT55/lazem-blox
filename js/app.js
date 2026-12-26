@@ -199,6 +199,22 @@
   /* ---------------- on-screen helpers for the language ---------------- */
 
   var lzTitleTimer = null;
+  /* a short black fade, used when a game moves to its next stage */
+  var screenFadeTimer = null;
+  function screenFade(ms) {
+    var el = document.getElementById('lzFade');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'lzFade';
+      el.className = 'lz-fade';
+      document.body.appendChild(el);
+    }
+    var total = Math.max(200, Number(ms) || 420);
+    el.classList.add('show');
+    clearTimeout(screenFadeTimer);
+    screenFadeTimer = setTimeout(function () { el.classList.remove('show'); }, Math.max(80, total * 0.45));
+  }
+
   function bigTitle(text) {
     var box = document.getElementById('lzBigTitle');
     if (!box) {
@@ -329,6 +345,7 @@
     engine.onHint = function (t) { toast(t, 1400); log('hint: ' + t, 'info'); };
     engine.onBadge = function (n) { toast('شارة جديدة: ' + n, 2600); log('badge: ' + n, 'info'); };
     engine.onTitle = function (t) { bigTitle(t); log('title: ' + t, 'info'); };
+    engine.onScreenFade = function (ms) { screenFade(ms); };
     engine.onButton = function (label, fn) { addGameButton(label, fn); };
     engine.onSound = function (name) {
       var n = String(name || 'beep');
@@ -1725,6 +1742,7 @@
                 else if (gg.spec.auto === 'badges') { tv = (engine && engine.badgeCount ? engine.badgeCount() : 0); }
                 else if (gg.spec.auto === 'timer') { tv = Math.ceil(st.countdownLeft || 0); }
                 else if (gg.spec.auto === 'alarm') { tv = st.alarm || 0; if (!tmax) tmax = st.alarmMax || 0; }
+                else if (gg.spec.auto === 'level') { tv = st.level || 1; if (!tmax) tmax = st.levelTotal || 0; }
                 else if (gg.spec.auto === 'part') {
                   var pp = engine.parts && engine.parts[gg.spec.autoPart];
                   tv = pp ? (pp.health === undefined ? (pp.hp || 0) : pp.health) : 0;
