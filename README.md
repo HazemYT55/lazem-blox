@@ -125,11 +125,15 @@ python3 -m http.server 8080
 
 وبعدها افتح `http://localhost:8080`.
 
-## الفيديوهات
+## فيديوهات (بدون صوت، بالعربي على الشاشة)
 
-- `My-Dev/videos/01-first-game.mp4` — أول لعبة في دقيقة
-- `My-Dev/videos/02-lazem-ai.mp4` — لازم AI بيكتب لعبة
-- `My-Dev/videos/03-games-tour.mp4` — لفة على الألعاب الجاهزة
+| الفيديو | مدته | فيه إيه |
+| --- | --- | --- |
+| [أول لعبة في دقيقة](My-Dev/videos/01-first-game.mp4) | 20 ثانية | من «أنشئ» لحد اللعبة وهي شغالة |
+| [لازم AI بيكتب لعبة](My-Dev/videos/02-lazem-ai.mp4) | 30 ثانية | طلب بالعربي، كود جاهز، وبعدين تشغيل |
+| [لفة على الألعاب](My-Dev/videos/03-games-tour.mp4) | 21 ثانية | 8 ألعاب جاهزة ورا بعض |
+
+<p><img src="My-Dev/gifs/games-tour.gif" width="220" alt="لفة على الألعاب"> <img src="My-Dev/gifs/lazem-ai.gif" width="220" alt="لازم AI"></p>
 
 ## الرخصة
 
