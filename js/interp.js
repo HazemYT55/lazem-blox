@@ -279,7 +279,7 @@
           case 'role': if (this.engine.setRole) this.engine.setRole(s.name); break;
           case 'roles': if (this.engine.autoRoles) this.engine.autoRoles(); break;
           case 'round': if (this.engine.startRound) this.engine.startRound(s.seconds); break;
-          case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon, s.damage); break;
+          case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon, s.damage, s.ammo); break;
           case 'hit': if (this.engine.hitPart) this.engine.hitPart(s.name, s.damage); break;
           case 'team': if (this.engine.setTeam) this.engine.setTeam(s.name, s.score, s.op); break;
           case 'tween': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, s.seconds); break;

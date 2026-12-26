@@ -322,6 +322,15 @@
     engine.onCoins = function (d) { addCoins(d); };
     engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
     /* v15.36: the player really holds a weapon now, so the phone gets a fire button */
+    engine.onAmmo = function (a) {
+      var btn = document.getElementById('touchFire');
+      if (!btn || !a) return;
+      var mag = Number(a.mag) || 0;
+      if (!mag) { btn.textContent = 'اضرب'; btn.classList.remove('empty'); return; }
+      if (a.reloading) { btn.textContent = '...'; btn.classList.add('empty'); return; }
+      btn.classList.toggle('empty', Number(a.left) <= 0);
+      btn.textContent = Number(a.left) > 0 ? ('اضرب\n' + a.left) : 'اعمّر';
+    };
     engine.onWeapon = function (kind) {
       var has = !!kind;
       document.body.classList.toggle('has-weapon', has);

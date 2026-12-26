@@ -1197,12 +1197,33 @@
       this.state.roundRunning = true;
       if (this.onRound) this.onRound(this.state.roundLeft);
     },
-    giveWeapon: function (kind, damage) {
+    giveWeapon: function (kind, damage, ammo) {
       this.state.weapon = String(kind || '');
       var dmg = Number(damage);
       this.state.weaponDamage = dmg > 0 ? dmg : (this.state.weapon === 'knife' ? 2 : 1);
+      var mag = Number(ammo) > 0 ? Math.round(Number(ammo)) : 0;
+      this.state.weaponMag = mag;          /* 0 = endless */
+      this.state.weaponAmmo = mag;
+      this.state.weaponReloadUntil = 0;
       this.state.weaponNext = 0;
       if (this.onWeapon) this.onWeapon(this.state.weapon);
+      this._ammo({ left: mag, mag: mag, reloading: false });
+    },
+    /* one place that tells both the game and the on-screen button about bullets */
+    _ammo: function (payload) {
+      if (this.onAmmo) this.onAmmo(payload);
+      this.emit('ammo', payload);
+    },
+    /* an empty gun waits for a reload; tapping the button again fills it */
+    reloadWeapon: function () {
+      var mag = this.state.weaponMag || 0;
+      if (!mag || this.state.weaponAmmo >= mag) return false;
+      var now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+      this.state.weaponReloadUntil = now + 900;
+      this.state.weaponAmmo = 0;
+      if (this.onSound) this.onSound('click');
+      this._ammo({ left: 0, mag: mag, reloading: true });
+      return true;
     },
     /* the player actually fires: the nearest thing that can be hurt, a little biased
        toward whatever the camera is facing, so a phone tap always does something visible */
@@ -1210,6 +1231,20 @@
       if (!this.state.weapon || !this.state.running) return null;
       var now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
       if (this.state.weaponNext && now < this.state.weaponNext) return null;
+      /* a magazine: empty means tap the button again to reload, and the reload takes a moment */
+      var mag = this.state.weaponMag || 0;
+      if (mag) {
+        if (this.state.weaponReloadUntil && now < this.state.weaponReloadUntil) return null;
+        if (this.state.weaponReloadUntil && now >= this.state.weaponReloadUntil) {
+          this.state.weaponReloadUntil = 0;
+          this.state.weaponAmmo = mag;
+          if (this.onSound) this.onSound('power');
+          this._ammo({ left: mag, mag: mag, reloading: false });
+        }
+        if ((this.state.weaponAmmo || 0) <= 0) { this.reloadWeapon(); return null; }
+        this.state.weaponAmmo = Math.max(0, (this.state.weaponAmmo || 0) - 1);
+        this._ammo({ left: this.state.weaponAmmo, mag: mag, reloading: false });
+      }
       var kind = this.state.weapon;
       this.state.weaponNext = now + (kind === 'knife' ? 520 : 360);
       var range = kind === 'knife' ? 4.4 : 24;

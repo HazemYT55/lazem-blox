@@ -158,6 +158,7 @@
     gun: ['gun', 'مسدس'],
     shoots: ['shoots', 'يضرب', 'يطلق'],
     regen: ['regen', 'يتشفي', 'يشفي_نفسه'],
+    ammo: ['ammo', 'رصاص', 'طلقات'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
@@ -750,12 +751,16 @@
         case 'knife': {
           var kd = 2;
           if (c.peek() && c.peek().type === 'num') kd = c.num();
-          st = { type: 'weapon', weapon: 'knife', damage: kd, line: L.no }; break;
+          var ka = 0;
+          if (c.kw('ammo')) ka = c.num();
+          st = { type: 'weapon', weapon: 'knife', damage: kd, ammo: ka, line: L.no }; break;
         }
         case 'gun': {
           var gd = 1;
           if (c.peek() && c.peek().type === 'num') gd = c.num();
-          st = { type: 'weapon', weapon: 'gun', damage: gd, line: L.no }; break;
+          var ga = 0;
+          if (c.kw('ammo')) ga = c.num();
+          st = { type: 'weapon', weapon: 'gun', damage: gd, ammo: ga, line: L.no }; break;
         }
         case 'hit': {
           var hn = c.str();
@@ -1210,6 +1215,7 @@
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #4f46e5 armor 5 hp 8', 'درع للبوس: أول 5 ضربات بتكسر الدرع وبعدها الصحة'],
         ['when "بوس" armor is broken do', 'لما درع البوس يتكسر (مرة واحدة)'],
         ['gun 1', 'يدّي اللاعب مسدس: بيضرب أبعد حاجة ليها صحة قدامه، والرقم = الضرر'],
+        ['gun 1 ammo 4', 'مسدس فيه 4 رصاصات: لما يخلص الزرار يقول «اعمّر»'],
         ['knife 2', 'يدّي اللاعب سكينة: ضرر أعلى بس لازم تبقى قريب'],
         ['when player shoots do', 'كل ما اللاعب يضرب بالسلاح'],
         ['when player shoots "وحش" do', 'لما اللاعب يضرب الجزء ده بالسلاح'],
