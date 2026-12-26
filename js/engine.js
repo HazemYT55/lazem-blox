@@ -1878,8 +1878,8 @@
             }
           }
         }
-        if (br.path) {
-          /* glide from one waypoint to the next and carry whoever stands on it */
+        if (br.path && !(br.sight > 0)) {
+          /* glide from one waypoint to the next and carry whoever stands on it (guards walk their route below) */
           var tgt = br.path[br.pathI % br.path.length];
           var gdx = tgt[0] - br.pos.x, gdy = tgt[1] - br.pos.y, gdz = tgt[2] - br.pos.z;
           var gd = Math.sqrt(gdx * gdx + gdy * gdy + gdz * gdz);
@@ -1959,10 +1959,11 @@
             }
           }
         }
-        /* a guard: sees the player inside `sight` metres and runs at him, then walks home */
+        /* a guard: sees the player inside `sight` metres and runs at him, then walks back to his route (or home) */
         if (br.sight > 0) {
           var gdx2 = p.pos.x - br.pos.x, gdz2 = p.pos.z - br.pos.z;
           var gd2 = Math.sqrt(gdx2 * gdx2 + gdz2 * gdz2) || 1;
+          var gspd = br.walkSpeed || 7;
           if (gd2 <= br.sight) {
             if (!br.chasing) {
               br.chasing = true;
@@ -1970,31 +1971,52 @@
               this.emit('spotted', { name: br.name, distance: Math.round(gd2) });
             }
             if (gd2 > 1.5) {
-              var gstep2 = Math.min(gd2 - 1.5, (br.walkSpeed || 7) * dt);
+              var gstep2 = Math.min(gd2 - 1.5, gspd * dt);
               br.pos.x += (gdx2 / gd2) * gstep2;
               br.pos.z += (gdz2 / gd2) * gstep2;
               br.group.position.copy(br.pos);
               br.group.rotation.y = Math.atan2(gdx2, gdz2);
             }
           } else if (br.chasing) {
-            var home = br.homePos;
-            if (home) {
-              var hdx = home.x - br.pos.x, hdz = home.z - br.pos.z;
-              var hd = Math.sqrt(hdx * hdx + hdz * hdz) || 1;
-              if (hd < 0.4) {
+            /* lost him: head back to the next point of the route, or to where the part started */
+            var back = null;
+            if (br.path) back = br.path[br.pathI % br.path.length];
+            else if (br.homePos) back = [br.homePos.x, br.homePos.y, br.homePos.z];
+            if (back) {
+              var bdx = back[0] - br.pos.x, bdz = back[2] - br.pos.z;
+              var bd = Math.sqrt(bdx * bdx + bdz * bdz) || 1;
+              if (bd < 0.4) {
                 br.chasing = false;
-                br.pos.set(home.x, home.y, home.z);
+                br.pos.set(back[0], back[1], back[2]);
                 br.group.position.copy(br.pos);
               } else {
-                var hstep = Math.min(hd, (br.walkSpeed || 7) * dt);
-                br.pos.x += (hdx / hd) * hstep;
-                br.pos.z += (hdz / hd) * hstep;
+                var bstep = Math.min(bd, gspd * dt);
+                br.pos.x += (bdx / bd) * bstep;
+                br.pos.z += (bdz / bd) * bstep;
                 br.group.position.copy(br.pos);
-                br.group.rotation.y = Math.atan2(hdx, hdz);
+                br.group.rotation.y = Math.atan2(bdx, bdz);
               }
             } else {
               br.chasing = false;
             }
+          }
+          if (!br.chasing && br.path) {
+            /* patrol: walk the route at `pace` until somebody shows up */
+            var wpt = br.path[br.pathI % br.path.length];
+            var wdx = wpt[0] - br.pos.x, wdy = wpt[1] - br.pos.y, wdz = wpt[2] - br.pos.z;
+            var wd = Math.sqrt(wdx * wdx + wdy * wdy + wdz * wdz) || 1;
+            var wstep = (br.pace || 4) * dt;
+            if (wd <= wstep || wd < 0.0001) {
+              br.pos.set(wpt[0], wpt[1], wpt[2]);
+              br.pathI = (br.pathI + 1) % br.path.length;
+            } else {
+              br.pos.x += (wdx / wd) * wstep;
+              br.pos.y += (wdy / wd) * wstep;
+              br.pos.z += (wdz / wd) * wstep;
+            }
+            br.baseY = br.pos.y;
+            br.group.position.copy(br.pos);
+            br.group.rotation.y = Math.atan2(wdx, wdz);
           }
         }
 
