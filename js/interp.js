@@ -136,6 +136,10 @@
           handler(payload);
         });
       }
+      else if (ev.kind === 'gets') {
+        var getN = ev.name;
+        this.engine.on('itemget', function (payload) { if (payload && payload.name === getN) handler(payload); });
+      }
       else if (ev.kind === 'hides') this.engine.on('hides', handler);
       else if (ev.kind === 'unhides') this.engine.on('unhides', handler);
       else if (ev.kind === 'spotted') {
@@ -237,6 +241,9 @@
         var sv2 = this.engine.state && this.engine.state.vars;
         if (sv2 && sv2[e.name] !== undefined) return Number(sv2[e.name]) || 0;
         return this.vars[e.name] || 0;
+      }
+      if (e.type === 'has') {
+        return (this.engine.hasItem && this.engine.hasItem(e.name)) ? 1 : 0;
       }
       if (e.type === 'owned') {
         if (this.owned && this.owned[e.name]) return 1;
@@ -393,6 +400,8 @@
           }
           case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
           case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
+          case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name); break;
+          case 'drop': if (this.engine.takeItem) this.engine.takeItem(s.name); break;
           case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;
           case 'jump': if (this.engine.setJump) this.engine.setJump(this.evalExpr(s.expr)); break;
           case 'gravity': if (this.engine.setGravity) this.engine.setGravity(this.evalExpr(s.expr)); break;

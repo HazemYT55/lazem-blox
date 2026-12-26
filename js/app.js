@@ -300,6 +300,22 @@
 
   var booting = false, restarting = false;
 
+  /* the little strip that shows what the player is carrying */
+  function renderItemStrip(list) {
+    var el = document.getElementById('itemStrip');
+    if (!el) return;
+    var items = (list || []).filter(function (x) { return x; });
+    if (!items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+    el.innerHTML = '';
+    items.forEach(function (name) {
+      var chip = document.createElement('span');
+      chip.className = 'item-chip';
+      chip.textContent = name;
+      el.appendChild(chip);
+    });
+    el.classList.remove('hidden');
+  }
+
   function ensureEngine() {
     if (engine) return engine;
     engine = LZ.Engine.create(els.stage);
@@ -321,6 +337,7 @@
       } catch (e) { /* no vibration, no problem */ }
     };
     engine.onCoins = function (d) { addCoins(d); };
+    engine.onItems = function (list) { renderItemStrip(list); };
     engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
     /* v15.36: the player really holds a weapon now, so the phone gets a fire button */
     engine.onAmmo = function (a) {
@@ -1419,6 +1436,7 @@
     var api = {
       clear: function () {
         var l = layer(); if (l) l.innerHTML = '';
+        renderItemStrip([]);
         elsById = {};
         document.body.classList.remove('game-has-pad');
         document.body.classList.remove('game-has-jump');

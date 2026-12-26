@@ -194,7 +194,7 @@
     this.keys = Object.create(null);
     this.touchMove = null; /* {x,z} from the on-screen joystick, screen-relative like the keys */
     this.state = {
-      running: false, won: false, lost: false, score: 0, goal: 0, alarm: 0, alarmMax: 0,
+      running: false, won: false, lost: false, score: 0, goal: 0, alarm: 0, alarmMax: 0, items: [],
       gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
       cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1, badges: []
     };
@@ -1398,6 +1398,33 @@
     },
     say: function (text) { if (this.onSay) this.onSay(text); },
 
+    /* a tiny inventory: names the player carries, shown in a strip under the game */
+    giveItem: function (name) {
+      var n = String(name || '').trim();
+      if (!n) return;
+      var items = this.state.items || (this.state.items = []);
+      if (items.indexOf(n) < 0) {
+        items.push(n);
+        if (this.onItems) this.onItems(items.slice());
+        if (this.onSound) this.onSound('power');
+        this.emit('itemget', { name: n });
+      }
+    },
+    takeItem: function (name) {
+      var n = String(name || '').trim();
+      var items = this.state.items || [];
+      var at = items.indexOf(n);
+      if (at >= 0) {
+        items.splice(at, 1);
+        this.state.items = items;
+        if (this.onItems) this.onItems(items.slice());
+        this.emit('itemlost', { name: n });
+      }
+    },
+    hasItem: function (name) {
+      return (this.state.items || []).indexOf(String(name || '').trim()) >= 0;
+    },
+
     setAlarm: function (max) {
       this.state.alarmMax = Math.max(0, Number(max) || 0);
       this.state.alarm = 0;
@@ -1783,7 +1810,7 @@
       Object.keys(this.remotes).forEach(function (k) { self.removeRemote(k); });
       this.listeners = Object.create(null);
       this.state = {
-        running: this.state.running, won: false, lost: false, score: 0, goal: 0, alarm: 0,
+        running: this.state.running, won: false, lost: false, score: 0, goal: 0, alarm: 0, items: [],
         gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
         cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1
       };

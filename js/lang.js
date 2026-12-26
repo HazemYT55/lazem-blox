@@ -239,6 +239,10 @@
     sight: ['sight', 'نظر'],
     hide: ['hide', 'اختباء'],
     beam: ['beam', 'كشاف'],
+    carry: ['carry', 'حط', 'هات'],
+    drop: ['drop', 'شيل'],
+    has: ['has', 'معايا'],
+    gets: ['gets', 'خد'],
     throwstone: ['throw', 'ارمي', 'ارم'],
     hears: ['hears', 'سمع'],
     hides: ['hides', 'استخبى'],
@@ -441,6 +445,11 @@
       c.next();
       return { type: 'var', name: 'لفات' };
     }
+    if (t.type === 'kw' && t.value === 'has') {
+      /* has "سيف" reads as 1 while the player carries it */
+      c.next();
+      return { type: 'has', name: c.str() };
+    }
     if (t.type === 'kw' && t.value === 'owned') {
       /* owned "سيف" reads as 1 after the player bought it, 0 before */
       c.next();
@@ -482,6 +491,12 @@
           st = { type: 'world', name: c.str(), line: L.no }; break;
         case 'unlockkw': {
           st = { type: 'unlock', name: c.str(), line: L.no }; break;
+        }
+        case 'carry': {
+          st = { type: 'give', name: c.str(), line: L.no }; break;
+        }
+        case 'drop': {
+          st = { type: 'drop', name: c.str(), line: L.no }; break;
         }
         case 'buy': {
           var buyName = c.str();
@@ -699,6 +714,7 @@
               ev = (c.peek() && c.peek().type === 'str') ? { kind: 'shoot', name: c.str() } : { kind: 'shootany' };
             }
             else if (c.kw('laps')) ev = { kind: 'lap' };
+            else if (c.kw('gets')) ev = { kind: 'gets', name: c.str() };
             else if (c.kw('hides')) ev = { kind: 'hides' };
             else if (c.kw('unhides')) ev = { kind: 'unhides' };
             else if (c.kw('types')) ev = { kind: 'typed', code: c.str() };
@@ -1422,6 +1438,10 @@
         ['when player hides do', 'لما تدخل مكان الاختباء'],
         ['when player unhides do', 'لما تطلع من مكان الاختباء'],
         ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
+        ['carry "سيف"', 'حطّ سيف في حقيبة اللاعب (بيبان في شريط تحت)'],
+        ['drop "سيف"', 'شيل السيف من الحقيبة'],
+        ['if has "سيف" then', 'لو اللاعب معاه السيف'],
+        ['when player gets "سيف" do', 'لما اللاعب ياخد السيف'],
         ['part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 sight 8 beam', 'حارس بكشاف: بيشوف قدامه بس في المخروط اللي باين'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
         ['alarm 3', 'الإنذار: 3 مرات يشوفك فيهم الحارس وتخسر'],

@@ -653,3 +653,28 @@ body.game-has-jump .touch-pad .tbtn.jump{ display:none }
   direction: ltr;
 }
 .appver b { color: #c9d1e4; font-weight: 600; }
+
+/* v15.67: what the player is carrying, a small strip over the game */
+.item-strip {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 7;
+  pointer-events: none;
+  direction: rtl;
+}
+.item-strip.hidden { display: none; }
+.item-strip .item-chip {
+  background: rgba(11, 18, 32, 0.82);
+  border: 1px solid rgba(255, 224, 138, 0.55);
+  color: #ffe08a;
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
