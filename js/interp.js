@@ -368,6 +368,7 @@
           case 'playerVis': if (this.engine.setPlayerVisible) this.engine.setPlayerVisible(s.on); break;
           case 'move': this.engine.movePartBy(s.name, s.delta); break;
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
+          case 'sky': this.engine.setSky(s.color); break;
           case 'teleport': this.engine.teleportPlayer(s.pos); break;
           case 'teleportTo': {
             var tpRec = this.engine.parts[s.name];

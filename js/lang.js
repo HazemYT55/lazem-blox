@@ -1262,6 +1262,7 @@
         ['part box "مولد" at 0 1 -18 size 1 1 1 color #4f46e5 waves 3', 'مولد موجات: 3 موجات، كل موجة تنزل لما اللي قبلها يخلص'],
         ['when wave starts do', 'لما موجة جديدة تبدأ'],
         ['when wave ends do', 'لما آخر موجة تخلص'],
+        ['sky night', 'جوه حدث: السما بتتغيّر وانت بتلعب (ليل / نهار / sunset)'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

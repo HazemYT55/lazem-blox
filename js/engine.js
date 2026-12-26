@@ -584,6 +584,11 @@
     setSky: function (c) {
       this.scene.background = skyTexture(c);
       if (this.scene.fog) this.scene.fog.color = new THREE.Color(lighten(c, 0.18));
+      /* a dark sky darkens the sun too, so night actually looks like night */
+      var col = new THREE.Color(c);
+      var lum = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+      if (this.sun) this.sun.intensity = lum < 0.35 ? 0.35 : 1.05;
+      this.state.skyDark = lum < 0.35;
     },
     setGround: function (size, color) {
       if (this.groundMesh) { this.world.remove(this.groundMesh); this.groundMesh = null; }
