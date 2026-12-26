@@ -601,17 +601,17 @@
         this.weatherPoints = null;
       }
       if (k !== 'rain' && k !== 'snow') return;
-      var n = 240, pos = new Float32Array(n * 3);
+      var n = 380, pos = new Float32Array(n * 3);
       for (var i = 0; i < n; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * 36;
-        pos[i * 3 + 1] = Math.random() * 22;
-        pos[i * 3 + 2] = (Math.random() - 0.5) * 36;
+        pos[i * 3] = (Math.random() - 0.5) * 30;
+        pos[i * 3 + 1] = Math.random() * 16;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 30;
       }
       var geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       var mat = new THREE.PointsMaterial({
         color: k === 'snow' ? 0xffffff : 0xa8d4ff,
-        size: k === 'snow' ? 0.3 : 0.13,
+        size: k === 'snow' ? 0.5 : 0.34,
         transparent: true, opacity: 0.85, depthWrite: false
       });
       var pts = new THREE.Points(geo, mat);
@@ -629,7 +629,7 @@
       for (var i = 0; i < arr.length; i += 3) {
         arr[i + 1] -= fall * dt;
         arr[i] += Math.sin(this.animTime * 1.7 + i) * sway * dt;
-        if (arr[i + 1] < 0) { arr[i + 1] = 20 + Math.random() * 3; }
+        if (arr[i + 1] < 0) { arr[i + 1] = 14 + Math.random() * 3; }
       }
       w.geometry.attributes.position.needsUpdate = true;
       var p = this.player.pos;
