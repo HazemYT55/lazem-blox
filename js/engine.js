@@ -1021,6 +1021,8 @@
         r.solid = r.group.visible && (r.type === 'box' || r.type === 'wall' || r.type === 'platform' ||
                                       r.type === 'tree' || r.type === 'ramp' || r.type === 'cylinder');
         if (r.solid) self.solids.push(r); else self.triggers.push(r);
+        /* a part the game listens for (`when player touches`) stays touchable even when solid */
+        if (self._watched && self._watched[k] && self.triggers.indexOf(r) < 0) self.triggers.push(r);
       });
     },
 
@@ -2057,6 +2059,8 @@
     watchTouch: function (name) {
       var r = this.parts[name];
       if (!r) return false;
+      this._watched = this._watched || {};
+      this._watched[name] = true;
       if (this.triggers.indexOf(r) < 0) this.triggers.push(r);
       return true;
     },
