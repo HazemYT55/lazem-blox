@@ -642,3 +642,14 @@ body.game-has-jump .touch-pad .tbtn.jump{ display:none }
 }
 .err-card b{ font-size:13.5px; color:#ffb4b0 }
 .err-row{ display:flex; gap:8px; flex-wrap:wrap }
+
+/* the two version strings the user asked for: codever (fnofrv.ahonc.cndua) and ver (weekly) */
+.appver {
+  margin: 18px auto 26px;
+  text-align: center;
+  font-size: 12px;
+  color: #8b93a7;
+  letter-spacing: .3px;
+  direction: ltr;
+}
+.appver b { color: #c9d1e4; font-weight: 600; }

@@ -1569,7 +1569,22 @@
       if (this.parts[name]) return this.parts[name];
       return this.addPart({ partType: 'box', name: name, pos: pos, size: [1, 1.6, 1], color: '#c2703a' });
     },
-    coins: function (delta) { if (this.onCoins) this.onCoins(Number(delta) || 0); },
+    coins: function (delta) {
+      var d = Number(delta) || 0;
+      this.state.coins = Math.max(0, (this.state.coins || 0) + d);
+      if (this.onCoins) this.onCoins(d);
+    },
+    /* a number this game keeps on the device, like a small Roblox DataStore */
+    saveValue: function (key, value) {
+      var k = 'lz.save.' + (this.state.worldName || 'game') + '.' + String(key);
+      try { root.localStorage.setItem(k, String(Math.round(Number(value) || 0))); } catch (e) { /* private mode */ }
+      this.emit('save', { key: key, value: value });
+      return true;
+    },
+    savedValue: function (key) {
+      var k = 'lz.save.' + (this.state.worldName || 'game') + '.' + String(key);
+      try { return Math.round(Number(root.localStorage.getItem(k) || 0)) || 0; } catch (e) { return 0; }
+    },
     setHealth: function (n) { this.state.health = Math.max(0, Number(n) || 0); if (this.onHealth) this.onHealth(this.state.health); },
     /* a shield part gives the player a few seconds where nothing can hurt him */
     setShield: function (secs) {

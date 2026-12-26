@@ -73,7 +73,7 @@
                     'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone', 'playerVis',
                     'spawn', 'npcwalk', 'patrol', 'chase', 'orbit', 'bob', 'hud', 'countdown', 'setworld',
                     'let', 'assign', 'freeze', 'shake', 'spark', 'revive', 'fade', 'setlabel', 'teleportpart', 'unlock',
-                    'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash', 'combo', 'explode'].indexOf(st.type) >= 0) {
+                    'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash', 'combo', 'explode', 'save'].indexOf(st.type) >= 0) {
           top.push(st);
         }
       }
@@ -208,6 +208,7 @@
         if (e.name === 'health') return this.health || 0;
         if (e.name === 'spares') return this.spares || 0;
         if (e.name === 'combo') return (this.engine.state && this.engine.state.combo) || 0;
+        if (e.type === 'saved') return (this.engine.savedValue ? this.engine.savedValue(e.key) : 0);
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         /* counters a game fills with `count` live on the engine, so read them first */
         var sv2 = this.engine.state && this.engine.state.vars;
@@ -323,7 +324,7 @@
             this.health = Math.max(0, (this.health || 100) - s.value);
             break;
           case 'coins':
-            if (this.engine.coins) this.engine.coins(s.delta);
+            if (this.engine.coins) this.engine.coins((s.negate ? -1 : 1) * this.evalExpr(s.delta));
             break;
           case 'spares':
             this.spares = Math.max(0, (this.spares || 0) + s.delta);
@@ -390,6 +391,7 @@
           case 'setprop': if (this.engine.setPartProp) this.engine.setPartProp(s.name, s.prop, s.value); break;
           case 'explode': if (this.engine.explode) this.engine.explode(s.name); break;
           case 'combo': if (this.engine.setComboWindow) this.engine.setComboWindow(s.seconds); break;
+          case 'save': if (this.engine.saveValue) this.engine.saveValue(s.key, this.evalExpr(s.expr)); break;
           case 'buy': {
             this.owned = this.owned || {};
             var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);
