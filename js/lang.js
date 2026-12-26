@@ -168,6 +168,7 @@
     starts: ['starts', 'تبدأ'],
     summon: ['summon', 'استدعي'],
     attack: ['attack', 'يهاجم', 'عض'],
+    bites: ['bites', 'بيعض'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
@@ -636,6 +637,9 @@
               else if (c.kw('not')) { c.next(); hpOp = '<'; }
               var hpVal = c.num();
               ev = { kind: 'parthp', name: pdName, op: hpOp, value: hpVal };
+            } else if (c.kw('bites')) {
+              /* when "كلب" bites do — a pet hit an enemy */
+              ev = { kind: 'petbite', name: pdName };
             } else if (c.kw('dodges')) {
               /* when "وحش" dodges do — it hopped out of the way of a shot */
               ev = { kind: 'dodge', name: pdName };
@@ -1252,6 +1256,7 @@
         ['part ball "رصاص" at 0 1 -6 size 1 1 1 color #f2c14e ammo 6', 'علبة رصاص: بتملّي المخزن لما تلمسها'],
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #e2504a hp 14 summon "مساعد" every 5', 'بوس بيستدعي مساعدين كل 5 ثواني'],
         ['part box "كلب" at 0 1 -3 size 1 1 1 color #8b5a2b follow 3 attack 1', 'حيوان بيتبعك ويهاجم الأعداء اللي حواليه'],
+        ['when "كلب" bites do', 'لما الكلب يعض عدو'],
         ['knife 2', 'يدّي اللاعب سكينة: ضرر أعلى بس لازم تبقى قريب'],
         ['when player shoots do', 'كل ما اللاعب يضرب بالسلاح'],
         ['when player shoots "وحش" do', 'لما اللاعب يضرب الجزء ده بالسلاح'],
