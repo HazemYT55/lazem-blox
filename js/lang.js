@@ -174,6 +174,7 @@
     cost: ['cost', 'تكلفة'],
     lap: ['lap', 'لفة'],
     laps: ['laps', 'لفات'],
+    types: ['types', 'يكتب'],
     owned: ['owned', 'شاريها', 'ملكي'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
@@ -642,6 +643,7 @@
               ev = (c.peek() && c.peek().type === 'str') ? { kind: 'shoot', name: c.str() } : { kind: 'shootany' };
             }
             else if (c.kw('laps')) ev = { kind: 'lap' };
+            else if (c.kw('types')) ev = { kind: 'typed', code: c.str() };
             else if (c.kw('dies')) ev = { kind: 'dies' };
             else if (c.kw('joins')) ev = { kind: 'join' };
             else if (c.kw('near')) {
@@ -650,7 +652,7 @@
               if (c.kw('within')) nRad = c.num();
               ev = { kind: 'near', name: nName, radius: nRad };
             }
-            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots / laps', L.no);
+            else err('بعد "player" محتاج: touches / enters / leaves / taps / holds / releases / clicks / drags / jumps / falls / dies / joins / near / shoots / laps / types', L.no);
           }
           else if (c.peek() && c.peek().type === 'str') {
             /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
@@ -1311,6 +1313,7 @@
         ['if owned "سيف" then', 'لو اللاعب شاري الحاجة دي'],
         ['part ring "علامة" at 0 1 -10 size 3 3 3 lap', 'علامة لفة: كل مرة تعدي منها بتتحسب لفة'],
         ['when player laps do', 'لما اللاعب يعدّي علامة لفة'],
+        ['when player types "1234" do', 'لما اللاعب يكتب الكود ده في خانة الكتابة'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

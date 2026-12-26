@@ -112,6 +112,12 @@
         });
       }
       else if (ev.kind === 'lap') this.engine.on('lap', handler);
+      else if (ev.kind === 'typed') {
+        var wantCode = String(ev.code);
+        this.engine.on('guiinput', function (payload) {
+          if (payload && String(payload.value == null ? '' : payload.value).trim() === wantCode) handler(payload);
+        });
+      }
       else if (ev.kind === 'petbite') {
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
