@@ -2,10 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lazem-blox — اصنع لعبتك</title>
-<link rel="stylesheet" href="css/app.css?v14">
-<link rel="stylesheet" href="css/roblox.css?v14">
+<link rel="stylesheet" href="css/app.css?v171">
+<link rel="stylesheet" href="css/roblox.css?v171">
 </head>
 <body>
 
@@ -118,10 +122,15 @@
         <span id="gameTitle" class="pane-title">لعبة جديدة</span>
         <div class="pane-actions">
           <select id="exampleSelect" class="select" title="أمثلة"></select>
+          <button id="snipBtn" class="btn ghost small" title="كود جاهز">＋ كود جاهز</button>
+          <button id="aiBtn" class="btn ghost small" title="لازم AI">🤖 لازم AI</button>
+          <button id="undoBtn" class="btn ghost small" title="تراجع (Ctrl+Z)">↶</button>
+          <button id="redoBtn" class="btn ghost small" title="إعادة (Ctrl+Y)">↷</button>
           <button id="builderBtn" class="btn ghost small" title="بناء اللعبة بالماوس">بناء</button>
           <button id="runBtn" class="btn primary small">▶ تشغيل</button>
           <button id="stopBtn" class="btn ghost small">■ وقف</button>
           <button id="saveBtn" class="btn ghost small">حفظ</button>
+          <button id="copyBtn" class="btn ghost small" title="نسخة جديدة من اللعبة">نسخة</button>
           <button id="publishBtn" class="btn primary small">نشر</button>
           <button id="exportBtn" class="btn ghost small">تصدير</button>
           <button id="importBtn" class="btn ghost small">استيراد</button>
@@ -145,10 +154,12 @@
         <span id="playAuthor" class="play-sub"></span>
         <span class="spacer"></span>
         <span id="playPlays" class="play-plays"></span>
+        <button id="playPause" class="btn ghost tiny">⏸ وقفة</button>
         <button id="playExit" class="btn ghost tiny">خروج من اللعبة</button>
       </div>
       <div class="stage-head">
         <span id="hudScore" class="hud-chip">النقاط 0 / 0</span>
+        <span id="hudHealth" class="hud-chip hidden">❤ 100</span>
         <span id="hudMode" class="hud-chip">أوفلاين</span>
         <span class="spacer"></span>
         <button id="restartBtn" class="btn ghost tiny">↻ من جديد</button>
@@ -161,6 +172,9 @@
           <span>اللعبة هتشتغل هنا في 3D</span>
         </div>
         <div id="toast" class="toast"></div>
+        <div id="gameHud" class="game-hud hidden"></div>
+        <div id="gameCountdown" class="game-countdown hidden"></div>
+        <div id="guiLayer" class="gui-layer"></div>
         <div id="chatBox" class="chat hidden">
           <div id="chatLog" class="chat-log"></div>
           <input id="chatInput" class="chat-input" maxlength="120" placeholder="اكتب رسالة (مفلترة)">
@@ -227,24 +241,25 @@
 </div>
 
 <script src="three.min.js"></script>
-<script src="js/safety.js?v14"></script>
-<script src="js/lang.js?v14"></script>
-<script src="js/interp.js?v14"></script>
-  <script src="js/customers.js?v14"></script>
-<script src="js/settings.js?v14"></script>
-<script src="js/engine.js?v14"></script>
-<script src="js/pack.js?v14"></script>
-<script src="js/touch.js?v14"></script>
+<script src="js/safety.js?v171"></script>
+<script src="js/lang.js?v171"></script>
+<script src="js/ai.js?v171"></script>
+<script src="js/interp.js?v171"></script>
+  <script src="js/customers.js?v171"></script>
+<script src="js/settings.js?v171"></script>
+<script src="js/engine.js?v171"></script>
+<script src="js/pack.js?v171"></script>
+<script src="js/touch.js?v171"></script>
 <script src="net/firebase-config.js"></script>
-<script src="js/net.js?v14"></script>
-<script src="js/examples.js?v14"></script>
-<script src="js/app.js?v14"></script>
-<script src="js/discover.js?v14"></script>
-<script src="js/profile.js?v14"></script>
-    <script src="js/friends.js?v14"></script>
-    <script src="js/roles.js?v14"></script>
-    <script src="js/builder.js?v14"></script>
-<script src="js/lobbies.js?v14"></script>
+<script src="js/net.js?v171"></script>
+<script src="js/examples.js?v171"></script>
+<script src="js/app.js?v171"></script>
+<script src="js/discover.js?v171"></script>
+<script src="js/profile.js?v171"></script>
+    <script src="js/friends.js?v171"></script>
+    <script src="js/roles.js?v171"></script>
+    <script src="js/builder.js?v171"></script>
+<script src="js/lobbies.js?v171"></script>
   <div id="friendsPanel" class="fr-panel hidden">
     <div id="friendsBody" class="fr-body"></div>
   </div>

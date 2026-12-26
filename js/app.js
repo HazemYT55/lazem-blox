@@ -23,9 +23,11 @@
     chatBox: $('#chatBox'), chatLog: $('#chatLog'), chatInput: $('#chatInput'),
     modal: $('#modal'), modalTitle: $('#modalTitle'), modalBody: $('#modalBody'), modalClose: $('#modalClose'),
     refTable: $('#refTable'),
-    publishBtn: $('#publishBtn'),
+    publishBtn: $('#publishBtn'), undoBtn: $('#undoBtn'), redoBtn: $('#redoBtn'), copyBtn: $('#copyBtn'),
+    snipBtn: $('#snipBtn'),
     playBar: $('#playBar'), playTitle: $('#playTitle'), playAuthor: $('#playAuthor'),
-    playPlays: $('#playPlays'), playExit: $('#playExit'),
+    playPlays: $('#playPlays'), playExit: $('#playExit'), playPause: $('#playPause'),
+    gameHud: $('#gameHud'), gameCountdown: $('#gameCountdown'),
     communityGrid: $('#communityGrid'), communityNote: $('#communityNote'),
     refreshCommunity: $('#refreshCommunity'), settingsBtn: $('#settingsBtn')
   };
@@ -43,7 +45,10 @@
     'ex-parkour': 'thumbs/parkour.png',
     'ex-clicker': 'thumbs/clicker.png',
     'ex-maze': 'thumbs/maze.png',
-    'ex-blank': 'thumbs/blank.png'
+    'ex-blank': 'thumbs/blank.png',
+    'ex-course': 'thumbs/parkour.png',
+    'ex-guard': 'thumbs/fight.png',
+    'ex-door': 'thumbs/maze.png'
   };
   var THUMB_BY_TAG = {
     'جمع': 'thumbs/coins.png', 'باركور': 'thumbs/parkour.png',
@@ -52,7 +57,8 @@
   };
   var PUB_TAGS = ['جمع', 'باركور', 'دوس', 'متاهة', 'قتال', 'تصليح', 'من الصفر'];
   var TAGS = {
-    'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر'
+    'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر',
+    'ex-course': 'باركور', 'ex-guard': 'قتال', 'ex-door': 'ألغاز'
   };
 
   /* ---------------- storage ---------------- */
@@ -113,6 +119,43 @@
     els.code.value = code;
     updateGutter();
     updateLineInfo();
+    pushHistory(code);
+  }
+
+  /* ---------------- undo / redo ----------------
+     A kid editing on a phone taps the wrong thing constantly, so the editor keeps its own
+     history: one entry per pause in typing, plus every programmatic change (example, import). */
+  var hist = { stack: [], i: -1, timer: null };
+
+  function pushHistory(text) {
+    var v = text == null ? els.code.value : text;
+    if (hist.stack[hist.i] === v) return;
+    hist.stack = hist.stack.slice(0, hist.i + 1);
+    hist.stack.push(v);
+    if (hist.stack.length > 120) hist.stack.shift();
+    hist.i = hist.stack.length - 1;
+    paintUndo();
+  }
+  function historyLater() {
+    if (hist.timer) clearTimeout(hist.timer);
+    hist.timer = setTimeout(function () { pushHistory(); }, 500);
+  }
+  function applyHistory() {
+    els.code.value = hist.stack[hist.i];
+    updateGutter();
+    updateLineInfo();
+    paintUndo();
+  }
+  function undo() {
+    pushHistory();                    /* keep the newest typing before stepping back */
+    if (hist.i > 0) { hist.i--; applyHistory(); }
+  }
+  function redo() {
+    if (hist.i < hist.stack.length - 1) { hist.i++; applyHistory(); }
+  }
+  function paintUndo() {
+    if (els.undoBtn) els.undoBtn.disabled = hist.i <= 0;
+    if (els.redoBtn) els.redoBtn.disabled = hist.i >= hist.stack.length - 1;
   }
   function updateGutter() {
     var n = els.code.value.split('\n').length;
@@ -126,7 +169,7 @@
     els.lineInfo.textContent = 'سطر ' + upto;
   }
 
-  els.code.addEventListener('input', function () { updateGutter(); updateLineInfo(); });
+  els.code.addEventListener('input', function () { updateGutter(); updateLineInfo(); historyLater(); });
   els.code.addEventListener('scroll', function () { els.gutter.scrollTop = els.code.scrollTop; });
   els.code.addEventListener('keyup', updateLineInfo);
   els.code.addEventListener('click', updateLineInfo);
@@ -139,7 +182,16 @@
       updateGutter();
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (e.shiftKey) redo(); else undo();
+    }
+    if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); }
   });
+  if (els.snipBtn) els.snipBtn.onclick = openSnippets;
+  if (els.undoBtn) els.undoBtn.onclick = undo;
+  if (els.redoBtn) els.redoBtn.onclick = redo;
 
   /* ---------------- engine + run ---------------- */
 
@@ -184,6 +236,14 @@
   }
 
   function showHealth(n) {
+    /* on the phone the health lives as a chip next to the score, not floating over the header */
+    var stage = document.getElementById('hudHealth');
+    if (stage) {
+      stage.textContent = '❤ ' + n;
+      stage.classList.remove('hidden');
+      stage.classList.toggle('low', Number(n) <= 25);
+    }
+    if (stage) return;   /* the chip in the stage head is enough */
     var chip = document.getElementById('lzHealth');
     if (!chip) {
       chip = document.createElement('div');
@@ -203,17 +263,27 @@
       if (!AC) return;
       if (!lzAudio) lzAudio = new AC();
       var now = lzAudio.currentTime;
-      var tones = { beep: [880, 0.12], coin: [1180, 0.09], win: [660, 0.1], lose: [220, 0.22], jump: [520, 0.08] };
-      var t = tones[kind] || tones.beep;
-      var osc = lzAudio.createOscillator(), g = lzAudio.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(t[0], now);
-      if (kind === 'win') osc.frequency.linearRampToValueAtTime(t[0] * 1.6, now + t[1]);
-      if (kind === 'lose') osc.frequency.linearRampToValueAtTime(t[0] * 0.6, now + t[1]);
-      g.gain.setValueAtTime(0.12, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + t[1]);
-      osc.connect(g); g.connect(lzAudio.destination);
-      osc.start(now); osc.stop(now + t[1] + 0.02);
+      /* every sound is a short run of notes: [frequency, length, wave] */
+      var tones = {
+        beep: [[880, 0.12]], coin: [[1180, 0.07], [1560, 0.09]], win: [[660, 0.1], [880, 0.1], [1320, 0.18]],
+        lose: [[300, 0.12], [200, 0.22]], jump: [[520, 0.08]], hit: [[180, 0.14]], door: [[340, 0.18]],
+        power: [[980, 0.08], [1240, 0.12]], click: [[720, 0.06]], sparkle: [[1420, 0.06], [1760, 0.08]],
+        bounce: [[420, 0.06], [640, 0.06]], splash: [[900, 0.05], [500, 0.1]], whoosh: [[1200, 0.05], [700, 0.08]],
+        alarm: [[880, 0.09], [660, 0.09], [880, 0.09]], pop: [[1100, 0.05]], boom: [[120, 0.24]],
+        levelup: [[660, 0.08], [880, 0.08], [1100, 0.08], [1320, 0.14]]
+      };
+      var seq = tones[kind] || tones.beep;
+      var at = now;
+      seq.forEach(function (note) {
+        var osc = lzAudio.createOscillator(), g = lzAudio.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(note[0], at);
+        g.gain.setValueAtTime(0.12, at);
+        g.gain.exponentialRampToValueAtTime(0.001, at + note[1]);
+        osc.connect(g); g.connect(lzAudio.destination);
+        osc.start(at); osc.stop(at + note[1] + 0.02);
+        at += note[1] * 0.85;
+      });
     } catch (e) { /* no sound, no problem */ }
   }
 
@@ -236,9 +306,35 @@
     engine.onHint = function (t) { toast(t, 1400); log('hint: ' + t, 'info'); };
     engine.onTitle = function (t) { bigTitle(t); log('title: ' + t, 'info'); };
     engine.onButton = function (label, fn) { addGameButton(label, fn); };
-    engine.onSound = function (name) { beep(String(name || 'beep')); };
+    engine.onSound = function (name) {
+      var n = String(name || 'beep');
+      beep(n);
+      /* a phone should feel the hit, not only hear it */
+      try {
+        if (navigator.vibrate) {
+          if (n === 'hit' || n === 'boom') navigator.vibrate(45);
+          else if (n === 'lose') navigator.vibrate([60, 50, 60]);
+          else if (n === 'win' || n === 'levelup') navigator.vibrate([30, 40, 30, 40, 60]);
+        }
+      } catch (e) { /* no vibration, no problem */ }
+    };
     engine.onCoins = function (d) { addCoins(d); };
     engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
+    /* v15.15: the on-screen GUI a game builds itself */
+    engine.onGui = function (cmd) { LZ.Gui.handle(cmd); };
+    /* v15: the two lines a game can put on the screen itself */
+    engine.onHud = function (text) {
+      if (!els.gameHud) return;
+      els.gameHud.textContent = text || '';
+      els.gameHud.classList.toggle('hidden', !text);
+    };
+    engine.onCountdown = function (left) {
+      if (!els.gameCountdown) return;
+      var n = Math.ceil(left || 0);
+      els.gameCountdown.textContent = n > 0 ? ('⏱ ' + n) : '';
+      els.gameCountdown.classList.toggle('hidden', n <= 0);
+      els.gameCountdown.classList.toggle('low', n > 0 && n <= 5);
+    };
     engine.onScore = function (s, g) {
       els.hudScore.textContent = 'النقاط ' + s + ' / ' + (g || '∞');
     };
@@ -274,6 +370,9 @@
     };
     engine.onAuthority = function (isAuth) { if (interp) interp.isAuthority = isAuth; };
     engine.onError = function (e) { log('خطأ وقت التشغيل: ' + e.message, 'err'); };
+    engine.onPaused = function (on) {
+      if (els.playPause) els.playPause.textContent = on ? '▶ كمّل' : '⏸ وقفة';
+    };
     engine.onTick = function (dt) {
       if (engine.__shop) engine.__shop.tick(dt);
       if (netOn && net.transport) {
@@ -306,6 +405,7 @@
       showParseError(e);
       return;
     }
+    clearErrorCard();
     var safety = LZ.Safety.checkGame(current.title, code);
     if (!safety.ok) { log('ممنوع: ' + safety.reason, 'err'); return; }
 
@@ -329,6 +429,7 @@
     var line = e.line || 0;
     log('خطأ في السطر ' + line + ': ' + e.message, 'err');
     toast('خطأ في السطر ' + line, 3000);
+    showErrorCard(line, e.message);
     if (line > 0) {
       var lines = els.code.value.split('\n');
       var start = 0;
@@ -338,9 +439,69 @@
     }
   }
 
+  /* the error a kid actually sees: on the stage, with a jump-to-line and an AI fix */
+  function showErrorCard(line, message) {
+    var host = document.querySelector('.canvas-wrap');
+    if (!host) return;
+    var card = document.getElementById('errCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'errCard';
+      card.className = 'err-card';
+      host.appendChild(card);
+    }
+    card.innerHTML = '';
+    var t = document.createElement('b');
+    t.textContent = 'خطأ في السطر ' + line;
+    var m = document.createElement('span');
+    m.textContent = String(message || '');
+    var row = document.createElement('div');
+    row.className = 'err-row';
+    var go = document.createElement('button');
+    go.className = 'btn ghost small';
+    go.textContent = 'روح للسطر';
+    go.onclick = function () { jumpToLine(line); };
+    var fix = document.createElement('button');
+    fix.className = 'btn primary small';
+    fix.textContent = 'صلّحها بـ لازم AI';
+    fix.onclick = function () { aiFix(line, message); };
+    var close = document.createElement('button');
+    close.className = 'btn ghost small';
+    close.textContent = '✕';
+    close.onclick = function () { card.remove(); };
+    row.appendChild(go); row.appendChild(fix); row.appendChild(close);
+    card.appendChild(t); card.appendChild(m); card.appendChild(row);
+  }
+
+  function clearErrorCard() {
+    var card = document.getElementById('errCard');
+    if (card) card.remove();
+  }
+
+  function jumpToLine(line) {
+    var lines = els.code.value.split('\n');
+    var start = 0;
+    for (var i = 0; i < line - 1 && i < lines.length; i++) start += lines[i].length + 1;
+    show('create');
+    els.code.focus();
+    els.code.setSelectionRange(start, start + (lines[line - 1] || '').length);
+    if (els.code.scrollIntoView) els.code.scrollIntoView({ block: 'center' });
+  }
+
+  function aiFix(line, message) {
+    openAI();
+    var promptEl = document.getElementById('aiPrompt');
+    if (promptEl) promptEl.value = 'صلّح الكود ده: ' + (message || '') + ' (سطر ' + line + ')';
+    var go = document.getElementById('aiGo');
+    if (go) setTimeout(function () { go.click(); }, 150);
+  }
+
   function stop() {
     if (engine) engine.stop();
     els.stageEmpty.style.display = '';
+    /* the game's own screen text goes away with the game */
+    if (els.gameHud) { els.gameHud.textContent = ''; els.gameHud.classList.add('hidden'); }
+    if (els.gameCountdown) { els.gameCountdown.textContent = ''; els.gameCountdown.classList.add('hidden'); }
     log('وقفت', 'info');
   }
 
@@ -547,7 +708,7 @@
     card.appendChild(h);
     var c = document.createElement('div');
     c.className = 'lz-end-coins';
-    c.textContent = 'جمعت ' + earned + ' لان في الجولة دي';
+    c.textContent = 'جمعت ' + earned + ' نقطة في الجولة دي';
     card.appendChild(c);
     var replay = document.createElement('button');
     replay.className = 'btn';
@@ -762,6 +923,180 @@
     els.refTable.innerHTML = html;
   }
 
+  /* ---------------- ready-made code snippets ----------------
+     Typing on a phone is slow, so the editor can drop a working line or block in at the cursor. */
+  var SNIPPETS = [
+    { label: 'عملة', code: 'part coin "c1" at 0 1 0 value 1' },
+    { label: 'منصة نطة', code: 'part platform "نطة" at 0 0 2 pad 18 label "نط!"' },
+    { label: 'سير', code: 'part platform "سير" at 0 0 -4 size 4 0.4 4 belt 6' },
+    { label: 'منحدر', code: 'part ramp "طلع" at 0 1.5 -6 size 6 3 6' },
+    { label: 'باب بزر', code: 'part box "باب" at 0 1 -8 size 4 2 0.5 color #8b5a2b\npart box "زرار" at 4 0.5 0 size 2 1 1 color #e2504a\n\nwhen player clicks "زرار" do\n  open "باب" in 1 seconds\nend' },
+    { label: 'عدو بيجري وراك', code: 'part box "عدو" at 0 1 -12 size 1.4 2 1.4 color #e2504a damage 20\nchase "عدو" speed 4' },
+    { label: 'مؤقت وكسب/خسارة', code: 'when start do\n  countdown 30\nend\n\nwhen timer ends do\n  win\nend' },
+    { label: 'اجمع أي عملة', code: 'when player touches coin do\n  score + 1\n  remove touched\nend' },
+    { label: 'شاشة فوق', code: 'when start do\n  hud "اكتب هدفك هنا"\nend' },
+    { label: 'صحة وموت', code: 'health 100\n\nwhen player dies do\n  say "خسرت"\n  restart\nend' },
+    { label: 'واجهة: عنوان', code: 'gui panel "شريط" at 4 3 size 92 10 color #0b1220 round 12\ngui text "عنوان" "اسم اللعبة" at 8 6 font 18 color #ffffff' },
+    { label: 'واجهة: شريط صحة', code: 'gui bar "صحة" at 8 84 size 60 4 color #e2504a value 100 max 100' },
+    { label: 'واجهة: زرار', code: 'gui button "زر" "ابدأ" at 6 70 size 40 9 color #4f46e5\n\nwhen player taps "زر" do\n  hud "بدأت!"\nend' },
+    { label: 'واجهة: قائمة', code: 'gui menu "قائمة" "اختار" at 10 24 size 50 46 items "ابدأ" "مساعدة" "خروج"\ngui button "فتح" "القائمة" at 62 74 size 32 9 color #4f46e5\n\nwhen player taps "فتح" do\n  gui open "قائمة"\nend\n\nwhen player taps "مساعدة" do\n  gui close "قائمة"\n  hud "المساعدة: اجمع العملات"\nend' },
+    { label: 'واجهة: نافذة سؤال', code: 'gui dialog "تأكيد" "تبدأ من جديد؟" yes "أيوه" no "لأ" at 8 36 size 84 28\n\nwhen player taps "تأكيد" do\n  gui hide "تأكيد"\nend' },
+    { label: 'واجهة: أيقونة', code: 'gui image "عملة" coin at 84 4 size 9 7' },
+    { label: 'واجهة: متصدرين', code: 'gui board "مت" at 62 16 size 34 34 color #0b1220\n\nwhen start do\n  gui set "مت" row "علي" 10\n  gui set "مت" row "سارة" 14\nend' }
+  ];
+
+  function insertSnippet(code) {
+    var ta = els.code;
+    var at = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+    var before = ta.value.slice(0, at);
+    var after = ta.value.slice(ta.selectionEnd == null ? at : ta.selectionEnd);
+    var pad = before && !/\n$/.test(before) ? '\n' : '';
+    var text = pad + code + '\n';
+    ta.value = before + text + after;
+    var pos = before.length + text.length;
+    ta.selectionStart = ta.selectionEnd = pos;
+    updateGutter();
+    updateLineInfo();
+    pushHistory();
+    toast('اتضاف الكود — عدّل الأرقام براحتك', 2000);
+  }
+
+  function openSnippets() {
+    var html = '<p class="pub-hint">دوس على حاجة تتحط في الكود في مكان المؤشر، وبعدها عدّل الأرقام.</p>' +
+      '<div class="snip-grid">';
+    SNIPPETS.forEach(function (sn, i) {
+      html += '<button class="btn ghost snip" data-i="' + i + '">' + sn.label + '</button>';
+    });
+    html += '</div>';
+    openModal('كود جاهز', html);
+    Array.prototype.forEach.call(els.modalBody.querySelectorAll('.snip'), function (b) {
+      b.onclick = function () {
+        insertSnippet(SNIPPETS[Number(b.dataset.i)].code);
+        els.modal.classList.add('hidden');
+        show('create');
+      };
+    });
+  }
+
+  /* ---------------- Lazem AI: describe a game, look at the code, then accept it ---------------- */
+  function openAI() {
+    var starters = (LZ.AI && LZ.AI.STARTERS) || [];
+    var html = '<p class="pub-hint">اكتب اللعبة اللي عايزها بالعربي، ولازم AI هيكتب الكود. مش هيغيّر كودك غير لما تدوس «حطّه في المحرر».</p>' +
+      '<textarea id="aiPrompt" class="ai-prompt" rows="3" placeholder="مثال: اعملي لعبة اجمع 10 عملات واهرب من الوحش"></textarea>' +
+      '<div class="ai-starters" id="aiStarters">' +
+      starters.map(function (st, i) { return '<button class="btn ghost snip" data-ai="' + i + '">' + st.title + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="ai-row"><button class="btn primary" id="aiGo">اكتب اللعبة</button>' +
+      '<button class="btn ghost" id="aiClear">فضّي</button></div>' +
+      '<div id="aiStatus" class="ai-status"></div>' +
+      '<textarea id="aiCode" class="ai-code hidden" readonly spellcheck="false"></textarea>' +
+      '<div class="ai-row hidden" id="aiActions">' +
+      '<button class="btn primary" id="aiApply">حطّه في المحرر</button>' +
+      '<button class="btn ghost" id="aiPlay">حطّه وجرّبها</button>' +
+      '<button class="btn ghost" id="aiRetry">جرّب تاني</button>' +
+      '</div>';
+    openModal('لازم AI', html);
+    var promptEl = document.getElementById('aiPrompt');
+    var statusEl = document.getElementById('aiStatus');
+    var codeEl = document.getElementById('aiCode');
+    var actionsEl = document.getElementById('aiActions');
+
+    function setStatus(t, kind) {
+      statusEl.textContent = t || '';
+      statusEl.className = 'ai-status' + (kind ? ' ' + kind : '');
+    }
+    function showCode(code, note) {
+      codeEl.value = code;
+      codeEl.classList.remove('hidden');
+      actionsEl.classList.remove('hidden');
+      var chk = (LZ.AI && LZ.AI.check) ? LZ.AI.check(code) : { ok: true };
+      if (!chk.ok) setStatus('الكود فيه حاجة محتاجة تتظبط: ' + chk.error, 'err');
+      else setStatus(note || 'الكود جاهز — دوس «حطّه في المحرر»', 'ok');
+    }
+    function bestStarter(q) {
+      var words = String(q || '').split(/\s+/).filter(function (w) { return w.length > 2; });
+      var best = null, bestScore = 0;
+      starters.forEach(function (st) {
+        var score = 0;
+        words.forEach(function (w) { if (st.title.indexOf(w) >= 0) score += 2; });
+        if (/منيو|قائمة|واجهة|gui/i.test(q) && /منيو|قائمة/.test(st.title)) score += 2;
+        if (/عملات|عملة|اجمع/.test(q) && /عملات/.test(st.title)) score += 2;
+        if (/وحش|اهرب|خطر/.test(q) && /وحش/.test(st.title)) score += 2;
+        if (/باركور|نط|قفز/.test(q) && /باركور/.test(st.title)) score += 2;
+        if (/متاهة/.test(q) && /متاهة/.test(st.title)) score += 2;
+        if (/وقت|سباق/.test(q) && /سباق|وقت/.test(st.title)) score += 2;
+        if (score > bestScore) { bestScore = score; best = st; }
+      });
+      return best || starters[0];
+    }
+    function fallbackNote(q) {
+      var st = bestStarter(q);
+      if (st) {
+        showCode(st.code, 'مفيش نت أو الخدمة مش ردّت، فحطّيتلك أقرب قالب جاهز: ' + st.title + ' — تقدر تدوس «جرّب تاني» بعد شوية');
+      } else {
+        setStatus('مفيش نت أو الخدمة مش ردّت. اختار قالب جاهز من فوق، أو جرّب تاني بعد شوية.', 'err');
+      }
+    }
+
+    document.getElementById('aiStarters').onclick = function (ev) {
+      var b = ev.target.closest('[data-ai]');
+      if (!b) return;
+      var st = starters[Number(b.dataset.ai)];
+      if (!st) return;
+      promptEl.value = st.title;
+      showCode(st.code, 'قالب جاهز: ' + st.title);
+    };
+    document.getElementById('aiClear').onclick = function () {
+      promptEl.value = '';
+      codeEl.value = '';
+      codeEl.classList.add('hidden');
+      actionsEl.classList.add('hidden');
+      setStatus('');
+    };
+    try { var last = localStorage.getItem('lz.ai.prompt'); if (last) promptEl.value = last; } catch (e) { /* ignore */ }
+    document.getElementById('aiRetry').onclick = function () { document.getElementById('aiGo').onclick(); };
+    document.getElementById('aiGo').onclick = function () {
+      var q = String(promptEl.value || '').trim();
+      if (!q) { setStatus('اكتب طلبك الأول', 'err'); return; }
+      try { localStorage.setItem('lz.ai.prompt', q); } catch (e) { /* ignore */ }
+      if (!LZ.AI) { fallbackNote(q); return; }
+      setStatus('بيسأل لازم AI...');
+      LZ.AI.generate(q, setStatus).then(function (code) {
+        var chk = LZ.AI.check(code);
+        if (chk.ok) { showCode(code, 'لازم AI كتب اللعبة — راجعها وبعدين دوس «حطّه في المحرر»'); return code; }
+        setStatus('بيصلّح الكود...');
+        return LZ.AI.repair(code, chk.error).then(function (fixed) {
+          var chk2 = LZ.AI.check(fixed);
+          if (chk2.ok) { showCode(fixed, 'لازم AI صلّح الكود — راجعه وبعدين دوس «حطّه في المحرر»'); return fixed; }
+          setStatus('بيصلّح تاني...');
+          return LZ.AI.repair(fixed, chk2.error).then(function (fixed2) {
+            showCode(fixed2, 'لازم AI صلّح الكود — راجعه وبعدين دوس «حطّه في المحرر»');
+            return fixed2;
+          }, function () { showCode(code, null); setStatus('الكود محتاج تتظبط: ' + chk2.error + ' — جرّب تاني أو اختار قالب جاهز', 'err'); });
+        }, function () {
+          showCode(code, null);
+          setStatus('الكود فيه حاجة محتاجة تتظبط: ' + chk.error + ' — جرّب «اكتب اللعبة» تاني أو اختار قالب جاهز', 'err');
+        });
+      }).catch(function (err) { if (window.console) console.warn('AI error', err && (err.message || err)); fallbackNote(q); });
+    };
+    document.getElementById('aiApply').onclick = function () {
+      var code = String(codeEl.value || '').trim();
+      if (!code) return;
+      LZApp.setCode(code);
+      els.modal.classList.add('hidden');
+      show('create');
+      toast('الكود اتحط في المحرر — دوس تشغيل', 2500);
+    };
+    document.getElementById('aiPlay').onclick = function () {
+      var code = String(codeEl.value || '').trim();
+      if (!code) return;
+      LZApp.setCode(code);
+      els.modal.classList.add('hidden');
+      show('create');
+      setTimeout(function () { LZApp.run(); }, 120);
+    };
+  }
+
   /* ---------------- modal ---------------- */
 
   function openModal(title, bodyHTML, closeLabel) {
@@ -795,6 +1130,9 @@
       }
     }
   }
+
+  var aiBtn = document.getElementById('aiBtn');
+  if (aiBtn) aiBtn.onclick = openAI;
 
   var bBtn = document.getElementById('builderBtn');
   if (bBtn) bBtn.onclick = function () { if (LZ.Builder) LZ.Builder.toggle(); };
@@ -921,6 +1259,18 @@
   els.stopBtn.onclick = stop;
   els.restartBtn.onclick = function () { run(); };
   els.saveBtn.onclick = function () { saveCurrent(current.title); };
+  if (els.copyBtn) els.copyBtn.onclick = function () {
+    /* a fresh copy: new id, so saving it never overwrites the game he started from */
+    var list = loadGames();
+    var title = (current.title || 'لعبة') + ' (نسخة)';
+    var entry = { id: 'g' + Date.now(), title: title, code: els.code.value, saved: Date.now() };
+    list.unshift(entry);
+    saveGames(list);
+    current = { id: entry.id, title: title, tag: current.tag || '' };
+    els.gameTitle.textContent = title;
+    renderMine();
+    toast('اتعملت نسخة: ' + title, 2200);
+  };
   els.exportBtn.onclick = function () {
     var blob = new Blob([els.code.value], { type: 'text/plain;charset=utf-8' });
     var a = document.createElement('a');
@@ -946,6 +1296,12 @@
   if (els.roomBtn) els.roomBtn.onclick = openRoom;   /* no room button in the bar any more */
   els.publishBtn.onclick = openPublish;
   els.playExit.onclick = function () { exitPlayMode(true); };
+  if (els.playPause) els.playPause.onclick = function () {
+    if (!engine) return;
+    var on = !(engine.state && engine.state.paused);
+    engine.setPaused(on);
+    toast(on ? 'وقفة — دوس كمّل' : 'كمّلنا', 1200);
+  };
   els.refreshCommunity.onclick = renderCommunity;
   els.settingsBtn.onclick = openSettings;
   window.addEventListener('hashchange', routeHash);
@@ -999,13 +1355,467 @@
     show('create');
   }
 
+  /* ---------- on-screen GUI a game builds (ScreenGui-like) ---------- */
+  var ICONS = {
+    coin: '🪙', heart: '❤️', star: '⭐', key: '🔑', sword: '⚔️', clock: '⏱️',
+    trophy: '🏆', skull: '💀', bolt: '⚡', flag: '🚩', gift: '🎁', fire: '🔥',
+    crown: '👑', gem: '💎', shield: '🛡️', rocket: '🚀', ball: '⚽', car: '🏎️'
+  };
+  var LZGui = (function () {
+    var elsById = {};
+    var pending = {};
+    var timerTick = null;
+    var autoTick = null;
+    function layer() { return document.getElementById('guiLayer'); }
+    function bestKey() {
+      var name = (engine && engine.state && engine.state.worldName) || '';
+      if (!name) {
+        var el = document.getElementById('gameTitle');
+        name = (el && el.textContent) || 'game';
+      }
+      return 'lz.best.' + name;
+    }
+    function bestScore() {
+      try { return Number(localStorage.getItem(bestKey()) || 0) || 0; } catch (e) { return 0; }
+    }
+    function setStyle(g) {
+      var s = g.spec || {}, el = g.el;
+      if (s.x != null) el.style.left = s.x + '%';
+      if (s.y != null) el.style.top = s.y + '%';
+      if (s.w != null) el.style.width = s.w + '%';
+      if (s.h != null) el.style.height = s.h + '%';
+      if (s.font) el.style.fontSize = s.font + 'px';
+      if (s.round != null) el.style.borderRadius = s.round + 'px';
+      if (s.color) {
+        if (s.kind === 'text') el.style.color = s.color;
+        else if (s.kind === 'bar' && g.fill) g.fill.style.background = s.color;
+        else el.style.background = s.color;
+      }
+      if (s.textColor) el.style.color = s.textColor;
+      if (s.kind === 'bar' && g.fill) {
+        var max = Number(s.max) || 100;
+        var v = (s.value == null ? max : Number(s.value)) || 0;
+        g.fill.style.width = Math.max(0, Math.min(100, (v / max) * 100)) + '%';
+        if (g.num) g.num.textContent = Math.round(v) + ' / ' + Math.round(max);
+      }
+    }
+    var api = {
+      clear: function () {
+        var l = layer(); if (l) l.innerHTML = '';
+        elsById = {};
+        document.body.classList.remove('game-has-pad');
+        document.body.classList.remove('game-has-jump');
+      },
+      add: function (spec) {
+        var l = layer(); if (!l || !spec) return;
+        var id = String(spec.name || ('gui' + (Object.keys(elsById).length + 1)));
+        if (elsById[id]) { if (elsById[id].el.parentNode) elsById[id].el.parentNode.removeChild(elsById[id].el); delete elsById[id]; }
+        var kind = spec.kind || 'text';
+        var el = document.createElement(kind === 'button' ? 'button' : 'div');
+        el.className = 'gui-el gui-' + kind;
+        el.dataset.gui = id;
+        var fill = null, rowsEl = null;
+        var barNum = null;
+        if (kind === 'bar') {
+          fill = document.createElement('i'); el.appendChild(fill);
+          if (spec.number) {
+            barNum = document.createElement('b');
+            barNum.className = 'gui-bar-num';
+            barNum.setAttribute('dir', 'ltr');   /* keep "70 / 100" reading the right way round */
+            el.appendChild(barNum);
+          }
+        }
+        else if (kind === 'button') {
+          el.type = 'button'; el.textContent = spec.text || id;
+          if (spec.hold) {
+            /* a button you keep your finger on: fires hold / release instead of a tap */
+            var down = function (ev) {
+              ev.preventDefault(); ev.stopPropagation();
+              el.classList.add('gui-held');
+              if (engine) {
+                if (spec.sound && engine.onSound) { try { engine.onSound(spec.sound); } catch (e3) {} }
+                engine.setHeld(id, true); engine.emit('hold:' + id, { name: id });
+              }
+            };
+            var up = function (ev) {
+              if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+              el.classList.remove('gui-held');
+              if (engine) { engine.setHeld(id, false); engine.emit('release:' + id, { name: id }); }
+            };
+            el.addEventListener('pointerdown', down);
+            el.addEventListener('pointerup', up);
+            el.addEventListener('pointercancel', up);
+            el.addEventListener('pointerleave', up);
+            el.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+          }
+        }
+        else if (kind === 'menu') {
+          var mt = document.createElement('div'); mt.className = 'gui-menu-title'; mt.textContent = spec.text || id;
+          el.appendChild(mt);
+          (spec.items || []).forEach(function (label) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'gui-menu-item'; b.textContent = label;
+            b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, label, spec); });
+            el.appendChild(b);
+          });
+        }
+        else if (kind === 'dialog') {
+          var dm = document.createElement('div'); dm.className = 'gui-dialog-msg'; dm.textContent = spec.text || '';
+          el.appendChild(dm);
+          var row = document.createElement('div'); row.className = 'gui-dialog-row';
+          var yesB = document.createElement('button'); yesB.type = 'button'; yesB.className = 'gui-dialog-btn gui-yes'; yesB.textContent = spec.yes || 'أيوه';
+          var noB = document.createElement('button'); noB.type = 'button'; noB.className = 'gui-dialog-btn gui-no'; noB.textContent = spec.no || 'لأ';
+          yesB.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, 'yes', spec); });
+          noB.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, 'no', spec); });
+          row.appendChild(yesB); row.appendChild(noB); el.appendChild(row);
+        }
+        else if (kind === 'list') {
+          var lt = document.createElement('div'); lt.className = 'gui-menu-title'; lt.textContent = spec.text || id;
+          el.appendChild(lt);
+          (spec.items || []).forEach(function (label) {
+            var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'gui-list-row'; rb.textContent = label;
+            rb.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, label, spec); });
+            el.appendChild(rb);
+          });
+        }
+        else if (kind === 'input') {
+          var inp = document.createElement('input');
+          inp.type = 'text'; inp.className = 'gui-input-field'; inp.placeholder = spec.text || '';
+          inp.addEventListener('input', function () {
+            if (engine) engine.emit('guiinput', { name: id, value: inp.value });
+          });
+          inp.addEventListener('click', function (ev) { ev.stopPropagation(); });
+          el.appendChild(inp);
+          el.classList.add('gui-input');
+        }
+        else if (kind === 'slider') {
+          var sl = document.createElement('input');
+          sl.type = 'range';
+          sl.className = 'gui-slider-field';
+          sl.min = String(spec.min == null ? 0 : spec.min);
+          sl.max = String(spec.max == null ? 100 : spec.max);
+          sl.step = String(spec.step == null ? 1 : spec.step);
+          sl.value = String(spec.value == null ? (spec.min == null ? 0 : spec.min) : spec.value);
+          sl.addEventListener('input', function () {
+            if (engine) engine.emit('guislider', { name: id, value: Number(sl.value) });
+            api.fire(id, sl.value, spec);
+          });
+          sl.addEventListener('click', function (ev) { ev.stopPropagation(); });
+          el.appendChild(sl);
+          el.classList.add('gui-slider');
+        }
+        else if (kind === 'pad') {
+          var dirs = [['▲', 0, -1, 'up'], ['◀', -1, 0, 'left'], ['▶', 1, 0, 'right'], ['▼', 0, 1, 'down']];
+          el.className = 'gui-el gui-pad';
+          dirs.forEach(function (d) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'gui-pad-btn gui-pad-' + d[3];
+            b.textContent = d[0];
+            b.addEventListener('pointerdown', function (ev) {
+              ev.preventDefault(); ev.stopPropagation();
+              if (engine) { engine.setTouchMove(d[1], d[2]); }
+              try { b.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+            });
+            var stop = function (ev) { if (ev) ev.preventDefault(); if (engine) engine.clearTouchMove(); };
+            b.addEventListener('pointerup', stop);
+            b.addEventListener('pointercancel', stop);
+            b.addEventListener('pointerleave', stop);
+            b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); });
+            el.appendChild(b);
+          });
+        }
+        else if (kind === 'jump') {
+          el.type = 'button';
+          el.textContent = spec.text || 'نط';
+          el.addEventListener('click', function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            if (engine && engine.touchJump) engine.touchJump();
+            api.fire(id, null, spec);
+          });
+        }
+        else if (kind === 'counter') {
+          el.textContent = 'النقاط 0';
+        }
+        else if (kind === 'best') {
+          el.textContent = 'أفضل: ' + bestScore();
+        }
+        else if (kind === 'team') {
+          el.textContent = 'الفريق: —';
+        }
+        else if (kind === 'timer') {
+          el.textContent = '⏱ 0';
+        }
+        else if (kind === 'image') {
+          el.textContent = ICONS[String(spec.icon || 'star').toLowerCase()] || ICONS.star;
+        }
+        else if (kind === 'board') {
+          var bt = document.createElement('div'); bt.className = 'gui-menu-title'; bt.textContent = spec.text || 'المتصدرين';
+          el.appendChild(bt);
+          rowsEl = document.createElement('div'); rowsEl.className = 'gui-board-rows';
+          el.appendChild(rowsEl);
+        }
+        else if (spec.text) el.textContent = spec.text;
+        if (spec.auto && !fill) el.setAttribute('dir', 'ltr');   /* a number should not flip inside Arabic text */
+        var g = { el: el, spec: spec, fill: fill, rowsEl: rowsEl, rows: [], num: barNum };
+        setStyle(g);
+        if (kind === 'input' || kind === 'slider') el.style.pointerEvents = 'auto';
+        if (kind === 'button') {
+          el.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, null, spec); });
+        } else if (spec.tap || kind === 'image' || kind === 'text') {
+          /* text and icons can be tapped too, or any element marked `tap` */
+          el.style.pointerEvents = 'auto';
+          el.style.cursor = 'pointer';
+          el.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, null, spec); });
+        }
+        if (kind === 'menu' || kind === 'dialog') el.classList.add('gui-hidden');
+        l.appendChild(el);
+        elsById[id] = g;
+        /* a game that brings its own arrows or jump button replaces the built-in ones */
+        if (kind === 'pad') document.body.classList.add('game-has-pad');
+        if (kind === 'jump') document.body.classList.add('game-has-jump');
+        if (kind === 'team' && engine) {
+          var want = spec.team ? String(spec.team) : '';
+          var setTeam = function (payload) {
+            var teams = (payload && payload.teams) || engine.teams || {};
+            if (want) {
+              var mine = teams[want];
+              g.el.textContent = want + ': ' + (mine == null ? 0 : mine);
+              return;
+            }
+            var t = (payload && payload.team) || (engine.state && engine.state.team) || '—';
+            var sc = (payload && payload.score) || (engine.state && engine.state.teamScore) || 0;
+            g.el.textContent = 'الفريق: ' + t + ' — ' + sc;
+          };
+          engine.on('teamchange', setTeam);
+          setTeam(null);
+        }
+        if (kind === 'best' && engine) {
+          var updateBest = function (sc) {
+            var key = bestKey();
+            var cur = 0;
+            try { cur = Number(localStorage.getItem(key) || 0) || 0; } catch (e) { cur = 0; }
+            if (Number(sc) > cur) {
+              try { localStorage.setItem(key, String(Number(sc))); } catch (e) { /* ignore */ }
+              cur = Number(sc);
+            }
+            g.el.textContent = 'أفضل: ' + cur;
+          };
+          engine.on('scorechange', updateBest);
+        }
+        if (kind === 'counter' && engine) {
+          var setCounter = function (sc) {
+            var goal = (engine.state && engine.state.goal) || 0;
+            g.el.innerHTML = 'النقاط <span dir="ltr" style="unicode-bidi:isolate">' + sc + (goal ? (' / ' + goal) : '') + '</span>';
+          };
+          engine.on('scorechange', setCounter);
+          setCounter((engine.state && engine.state.score) || 0);
+        }
+        if (spec.auto && kind !== 'bar' && kind !== 'team' && kind !== 'counter' && !autoTick) {
+          autoTick = setInterval(function () {
+            if (!engine || !engine.state) return;
+            var st = engine.state;
+            Object.keys(elsById).forEach(function (k) {
+              var gg = elsById[k];
+              if (!gg || !gg.spec || !gg.spec.auto) return;
+              if (!gg.fill) {
+                /* a plain text element can follow a number too */
+                var tmax = Number(gg.spec.max) || 0, tv = 0;
+                if (gg.spec.auto === 'health') { tv = (st.health === undefined ? 100 : st.health); }
+                else if (gg.spec.auto === 'score') { tv = st.score || 0; if (!tmax) tmax = st.goal || 0; }
+                else if (gg.spec.auto === 'timer') { tv = Math.ceil(st.countdownLeft || 0); }
+                else if (gg.spec.auto === 'part') {
+                  var pp = engine.parts && engine.parts[gg.spec.autoPart];
+                  tv = pp ? (pp.health === undefined ? (pp.hp || 0) : pp.health) : 0;
+                }
+                gg.el.innerHTML = tmax ? ('<span dir="ltr" style="unicode-bidi:isolate">' + Math.round(tv) + ' / ' + Math.round(tmax) + '</span>') : String(Math.round(tv));
+                return;
+              }
+              var max = Number(gg.spec.max) || 100;
+              var v = 0;
+              if (gg.spec.auto === 'part') {
+                var pr = engine.parts && engine.parts[gg.spec.autoPart];
+                if (!pr && engine.parts) {
+                  /* the name did not match: fall back to the first part that has health */
+                  var pk = Object.keys(engine.parts);
+                  for (var qi = 0; qi < pk.length; qi++) {
+                    var cand = engine.parts[pk[qi]];
+                    if (cand && cand.hp !== undefined) { pr = cand; break; }
+                  }
+                }
+                if (!pr) { gg.fill.style.width = '0%'; return; }
+                max = Number(gg.spec.max) || Number(pr.hp) || 10;
+                v = (pr.health === undefined ? max : pr.health);
+              }
+              else if (gg.spec.auto === 'health') { max = Number(gg.spec.max) || 100; v = (st.health === undefined ? 100 : st.health); }
+              else if (gg.spec.auto === 'shield') {
+                max = Number(gg.spec.max) || 10;
+                var leftShield = st.shieldUntil ? Math.max(0, (st.shieldUntil - performance.now()) / 1000) : 0;
+                v = Math.min(max, leftShield);
+              }
+              else if (gg.spec.auto === 'score') { max = Number(gg.spec.max) || (st.goal || 10); v = st.score || 0; }
+              else { max = Number(gg.spec.max) || Math.max(1, st.countdownTotal || 1); v = st.countdownLeft || 0; }
+              gg.fill.style.width = Math.max(0, Math.min(100, (v / max) * 100)) + '%';
+              if (gg.num) gg.num.textContent = Math.round(v) + ' / ' + Math.round(max);
+            });
+          }, 150);
+        }
+        if (kind === 'timer' && !timerTick) {
+          timerTick = setInterval(function () {
+            Object.keys(elsById).forEach(function (k) {
+              var gg = elsById[k];
+              if (!gg || gg.spec.kind !== 'timer' || !engine || !engine.state) return;
+              var left = Math.ceil(engine.state.countdownLeft || 0);
+              gg.el.textContent = '⏱ ' + left;
+            });
+          }, 200);
+        }
+        /* a game can set rows or text before the element is built (when start runs first) */
+        var q = pending[id];
+        if (q) { delete pending[id]; q.forEach(function (c) { api.set(id, c[0], c[1]); }); }
+      },
+      fire: function (id, item, spec) {
+        try { if (spec && typeof spec.onTap === 'function') spec.onTap({ name: id, item: item }); } catch (e) { /* keep the tap alive */ }
+        if (spec && spec.sound && engine && engine.onSound) { try { engine.onSound(spec.sound); } catch (e2) { /* a bad sound name never blocks the tap */ } }
+        if (engine) {
+          engine.emit('tap:' + id, { name: id, item: item });
+          if (item) engine.emit('tap:' + item, { name: id, item: item });
+        }
+      },
+      set: function (id, prop, value) {
+        var g = elsById[id];
+        if (!g) { (pending[id] = pending[id] || []).push([prop, value]); return; }
+        if (prop === 'row') {
+          var rn = String((value && value[0]) || ''), rs = Number((value && value[1]) || 0);
+          g.rows = (g.rows || []).filter(function (r) { return r[0] !== rn; });
+          g.rows.push([rn, rs]);
+          g.rows.sort(function (a, b) { return b[1] - a[1]; });
+          g.rows = g.rows.slice(0, 5);
+          if (g.rowsEl) {
+            g.rowsEl.innerHTML = '';
+            g.rows.forEach(function (r, i) {
+              var row = document.createElement('div'); row.className = 'gui-board-row';
+              row.textContent = (i + 1) + '. ' + r[0] + ' — ' + r[1];
+              g.rowsEl.appendChild(row);
+            });
+          }
+          return;
+        }
+        if (prop === 'text' || prop === 'label') {
+          if (typeof value === 'number') value = String(Math.round(value * 100) / 100);
+          var inp = g.el.querySelector('.gui-input-field');
+          if (inp) { inp.value = String(value == null ? '' : value); return; }
+          var t = g.el.querySelector('.gui-menu-title');
+          if (t) { t.textContent = String(value == null ? '' : value); g.spec.text = value; return; }
+          g.el.textContent = String(value == null ? '' : value); g.spec.text = value;
+        }
+        else if (prop === 'value' || prop === 'health' || prop === 'score') {
+          var slEl = g.el.querySelector('.gui-slider-field');
+          if (slEl) { slEl.value = String(Number(value) || 0); g.spec.value = Number(value) || 0; return; }
+          var max = Number(g.spec.max) || 100;
+          var v = Math.max(0, Math.min(max, Number(value) || 0));
+          if (g.fill) g.fill.style.width = (v / max * 100) + '%';
+          if (g.num) g.num.textContent = Math.round(v) + ' / ' + Math.round(max);
+        }
+        else if (prop === 'color') {
+          if (g.fill) g.fill.style.background = value;
+          else if (g.spec.kind === 'text') g.el.style.color = value;
+          else g.el.style.background = value;
+        }
+        else if (prop === 'icon') {
+          var glyph = ICONS[String(value || 'star').toLowerCase()];
+          if (glyph) g.el.textContent = glyph;
+        }
+        else if (prop === 'font') g.el.style.fontSize = Number(value) + 'px';
+        else if (prop === 'x') g.el.style.left = Number(value) + '%';
+        else if (prop === 'y') g.el.style.top = Number(value) + '%';
+        else if (prop === 'w') g.el.style.width = Number(value) + '%';
+        else if (prop === 'h') g.el.style.height = Number(value) + '%';
+        else if (prop === 'max') { g.spec.max = Number(value) || 100; }
+      },
+      anim: function (id, kind) {
+        var g = elsById[id]; if (!g) return;
+        var cls = 'gui-anim-' + String(kind || 'pop');
+        g.el.classList.remove('gui-anim-pop', 'gui-anim-shake', 'gui-anim-slide');
+        /* force a reflow so the same animation can play twice in a row */
+        void g.el.offsetWidth;
+        g.el.classList.add(cls);
+        setTimeout(function () { if (g.el) g.el.classList.remove(cls); }, 620);
+      },
+      show: function (id) {
+        var g = elsById[id]; if (!g) return;
+        g.el.classList.remove('gui-hidden');
+        /* a panel brings back the things that were drawn on it */
+        if (g.hiddenKids && g.hiddenKids.length) {
+          g.hiddenKids.forEach(function (k) { var o = elsById[k]; if (o) o.el.classList.remove('gui-hidden'); });
+          g.hiddenKids = [];
+        }
+        if (g.spec && (g.spec.kind === 'menu' || g.spec.kind === 'dialog')) api.anim(id, 'pop');
+      },
+      hide: function (id) {
+        var g = elsById[id]; if (!g) return;
+        /* measure first: once it is hidden the box is 0x0 and nothing matches */
+        var panelRect = (g.spec && g.spec.kind === 'panel' && !(g.hiddenKids && g.hiddenKids.length)) ? g.el.getBoundingClientRect() : null;
+        g.el.classList.add('gui-hidden');
+        /* hiding a panel hides whatever is sitting on it, so a panel behaves like a screen */
+        if (panelRect) {
+          var r = panelRect;
+          g.hiddenKids = [];
+          Object.keys(elsById).forEach(function (k) {
+            if (k === id) return;
+            var o = elsById[k];
+            if (!o || o.el.classList.contains('gui-hidden')) return;
+            var b = o.el.getBoundingClientRect();
+            var cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+            if (cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height) {
+              o.el.classList.add('gui-hidden');
+              g.hiddenKids.push(k);
+            }
+          });
+        }
+      },
+      handle: function (cmd) {
+        if (!cmd) return;
+        if (cmd.op === 'clear') return api.clear();
+        if (cmd.op === 'add') return api.add(cmd.spec);
+        if (cmd.op === 'show') return api.show(cmd.name);
+        if (cmd.op === 'hide') return api.hide(cmd.name);
+        if (cmd.op === 'set') return api.set(cmd.name, cmd.prop, cmd.value);
+        if (cmd.op === 'anim') return api.anim(cmd.name, cmd.prop);
+      },
+      count: function () { return Object.keys(elsById).length; }
+    };
+    return api;
+  })();
+  LZ.Gui = LZGui;
+
   window.LZApp = {
     run: run, stop: stop, engine: function () { return engine; },
     openExample: openExample, openMine: openMine, newGame: newGame, show: show, toast: toast,
+    openCode: function (title, code) {
+      current = { id: null, title: title || 'لعبة', tag: '' };
+      els.gameTitle.textContent = current.title;
+      setCode(code || '');
+      show('create');
+    },
     playExample: playExample,
+    setCode: setCode, code: function () { return els.code.value; },
+    playMode: function () { return playMode; },
     joinSession: joinSession, joinSessionName: joinSessionName, sessionRoom: sessionRoom,
     openModal: openModal, closeModal: function () { els.modal.classList.add('hidden'); },
     myGames: loadGames,
+    removeMine: function (id) {
+      saveGames(loadGames().filter(function (x) { return x.id !== id; }));
+      if (LZ.Discover) LZ.Discover.renderMine();
+      toast('اتمسحت');
+    },
+    removePublished: function (id, cb) {
+      if (!LZ.Store || !LZ.Store.remove) { if (cb) cb(new Error('مش متاح')); return; }
+      LZ.Store.remove(id, function (err) {
+        if (err) { toast('مش قادر أمسح اللعبة — القواعد لازم تسمح لصاحبها يمسحها', 4000); }
+        else { toast('اللعبة اتمسحت'); if (LZ.Discover) LZ.Discover.reload(); }
+        if (cb) cb(err);
+      });
+    },
     parse: function (src) { return LZ.Lang.parse(src); },
     play: playPublished, exitPlay: exitPlayMode, publish: openPublish,
     community: renderCommunity, playMode: function () { return playMode; },

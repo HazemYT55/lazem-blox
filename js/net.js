@@ -357,6 +357,9 @@
           plays: 0,
           ts: Date.now()
         };
+        /* the signed-in guest id, so the owner (and only the owner) can delete it later */
+        var me = LZ.Store.myUid();
+        if (me) doc.owner = me;
         db.collection('published').doc(id).set(doc).then(function () {
           cb(null, { id: id, doc: doc });
         }).catch(function (err) { cb(err); });
@@ -370,7 +373,7 @@
           var out = [];
           snap.forEach(function (d) {
             var v = d.data() || {};
-            out.push({ id: d.id, title: v.title, author: v.author, tag: v.tag, thumb: v.thumb, plays: v.plays, ts: v.ts, pack: v.pack });
+            out.push({ id: d.id, title: v.title, author: v.author, tag: v.tag, thumb: v.thumb, plays: v.plays, ts: v.ts, pack: v.pack, owner: v.owner || '' });
           });
           cb(null, out);
         }).catch(function (err) { cb(err); });
@@ -401,7 +404,32 @@
       });
     },
 
-    codeOf: function (doc) { return LZ.Pack.unpack(doc.pack, doc.id); }
+    codeOf: function (doc) { return LZ.Pack.unpack(doc.pack, doc.id); },
+
+    /* who is signed in (the anonymous guest id) — used for "my published games" and delete */
+    myUid: function () {
+      try { return (LZ.Friends && LZ.Friends.myUid) || null; } catch (e) { return null; }
+    },
+
+    /* delete one of my own published games. The Firestore rules allow it only for the
+       document's owner, so a mismatch fails here instead of deleting someone else's game. */
+    remove: function (id, cb) {
+      storeDb(function (e, db) {
+        if (e) return cb(e);
+        db.collection('published').doc(String(id)).delete().then(function () { cb(null); })
+          .catch(function (err) { cb(err); });
+      });
+    },
+
+    /* the published games whose owner is me */
+    listMine: function (cb) {
+      var me = LZ.Store.myUid();
+      if (!me) return cb(null, []);
+      LZ.Store.list(function (err, games) {
+        if (err) return cb(err);
+        cb(null, (games || []).filter(function (g) { return g.owner === me; }));
+      }, 60);
+    }
   };
 
   LZ.Net = { create: function () { return new Net(); } };

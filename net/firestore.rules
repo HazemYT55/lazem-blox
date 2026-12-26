@@ -28,7 +28,7 @@ service cloud.firestore {
        Only the play counter may ever change, so nobody can swap the code under a title. */
     match /published/{game} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['title', 'author', 'tag', 'thumb', 'pack', 'len', 'plays', 'ts'])
+      allow create: if request.resource.data.keys().hasOnly(['title', 'author', 'tag', 'thumb', 'pack', 'len', 'plays', 'ts', 'owner'])
                     && request.resource.data.title is string && request.resource.data.title.size() <= 40
                     && request.resource.data.author is string && request.resource.data.author.size() <= 14
                     && request.resource.data.tag is string && request.resource.data.tag.size() <= 12
@@ -39,7 +39,10 @@ service cloud.firestore {
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
                     && request.resource.data.plays is int
                     && request.resource.data.plays == resource.data.plays + 1;
-      allow delete: if false;
+      /* only the owner may delete their own published game (v15) */
+      allow delete: if request.auth != null
+                    && resource.data.keys().hasAny(['owner'])
+                    && resource.data.owner == request.auth.uid;
     }
 
     match /{document=**} {

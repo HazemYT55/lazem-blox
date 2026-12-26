@@ -22,6 +22,7 @@
       this.score = 0;
       this.vars = { score: 0 };
       this.timers = [];
+      this.look = {};
       this.running = true;
       var top = [];
       var parts = [];
@@ -32,10 +33,13 @@
         if (s.type === 'world') this.engine.setWorldName(s.name);
         else if (s.type === 'sky') this.engine.setSky(s.color);
         else if (s.type === 'ground') this.engine.setGround(s.size, s.color);
-        else if (s.type === 'gravity') this.engine.setGravity(s.value);
-        else if (s.type === 'speed') this.engine.setSpeed(s.value);
-        else if (s.type === 'jump') this.engine.setJump(s.value);
+        else if (s.type === 'gravity') this.engine.setGravity(this.evalExpr(s.expr));
+        else if (s.type === 'speed') this.engine.setSpeed(this.evalExpr(s.expr));
+        else if (s.type === 'jump') this.engine.setJump(this.evalExpr(s.expr));
         else if (s.type === 'goal') this.engine.setGoal(s.value);
+        else if (s.type === 'setspawn') {
+          if (s.part) this.engine.setSpawnPart(s.part); else this.engine.setPlayerStart(s.pos);
+        }
         else if (s.type === 'start') this.engine.setPlayerStart(s.pos);
         else if (s.type === 'camera') this.engine.setCameraMode(s.mode, s.pos, s.look);
       }
@@ -66,10 +70,17 @@
         } else if (['say', 'hint', 'title', 'sound', 'score', 'remove', 'hide', 'show', 'move', 'setcolor', 'teleport',
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
                     'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone', 'playerVis',
-                    'spawn', 'npcwalk'].indexOf(st.type) >= 0) {
+                    'spawn', 'npcwalk', 'patrol', 'chase', 'orbit', 'bob', 'hud', 'countdown', 'setworld',
+                    'let', 'assign', 'freeze', 'shake', 'spark', 'revive', 'fade', 'setlabel', 'teleportpart',
+                    'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash'].indexOf(st.type) >= 0) {
           top.push(st);
         }
       }
+      var selfIn = this;
+      if (this.engine.on) this.engine.on('guiinput', function (p) { if (p) selfIn.vars.typed = String(p.value || ''); });
+      if (this.engine.on) this.engine.on('guislider', function (p) { if (p) { selfIn.vars.slider = Number(p.value) || 0; selfIn.vars['slider:' + p.name] = Number(p.value) || 0; } });
+      /* keep the `score` a game reads in sync with coins and parts that change it */
+      if (this.engine.on) this.engine.on('scorechange', function (n) { selfIn.score = Number(n) || 0; });
       this.engine.begin();
       for (var m = 0; m < top.length; m++) this.exec(top[m]);
       return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
@@ -79,13 +90,46 @@
       var self = this, ev = st.event, body = st.body;
       var handler = function (payload) { self.execBlock(body, payload); };
       if (ev.kind === 'start') this.engine.on('start', handler);
-      else if (ev.kind === 'touch') this.engine.on('touch:' + ev.name, handler);
+      else if (ev.kind === 'touch') {
+        if (this.engine.watchTouch) this.engine.watchTouch(ev.name);
+        this.engine.on('touch:' + ev.name, handler);
+      }
+      else if (ev.kind === 'tap') this.engine.on('tap:' + ev.name, handler);
+      else if (ev.kind === 'partdies') {
+        var wantName = ev.name;
+        this.engine.on('kill', function (payload) { if (payload && payload.name === wantName) handler(payload); });
+      }
+      else if (ev.kind === 'hold') this.engine.on('hold:' + ev.name, handler);
+      else if (ev.kind === 'release') this.engine.on('release:' + ev.name, handler);
+      else if (ev.kind === 'enter') this.engine.on('enter:' + ev.name, handler);
+      else if (ev.kind === 'leave') this.engine.on('leave:' + ev.name, handler);
       else if (ev.kind === 'clickname') this.engine.on('click:' + ev.name, handler);
+      else if (ev.kind === 'touchtype') {
+        var wantType = ev.partType;
+        this.engine.on('touchany', function (payload) {
+          if (payload && payload.type === wantType) handler(payload);
+        });
+      }
       else if (ev.kind === 'drag') this.engine.on('drag:' + ev.name, handler);
       else if (ev.kind === 'clean') this.engine.on('clean:' + ev.name, handler);
       else if (ev.kind === 'click') this.engine.on('click', handler);
       else if (ev.kind === 'jump') this.engine.on('jump', handler);
       else if (ev.kind === 'fall') this.engine.on('fall', handler);
+      else if (ev.kind === 'dies') this.engine.on('dies', handler);
+      else if (ev.kind === 'join') this.engine.on('join', handler);
+      else if (ev.kind === 'timerend') this.engine.on('timerend', handler);
+      else if (ev.kind === 'near') {
+        /* fires once when the player walks in, and can fire again after walking out */
+        var nRad = Number(ev.radius) || 4;
+        var wasNear = false;
+        this.engine.on('tick-near:' + ev.name, function (d) {
+          if (d <= nRad) {
+            if (!wasNear) { wasNear = true; handler({ name: ev.name, distance: d }); }
+          } else if (wasNear) {
+            wasNear = false;
+          }
+        });
+      }
       else if (ev.kind === 'roundend') this.engine.on('roundend', handler);
       else if (ev.kind === 'score') {
         var op = ev.op, val = ev.value;
@@ -111,12 +155,18 @@
     evalExpr: function (e) {
       if (!e) return 0;
       if (e.type === 'num') return e.value;
+      if (e.type === 'str') return String(e.value);
       if (e.type === 'var') {
         if (e.name === 'score') return this.score;
         if (e.name === 'coins') return this.coins || 0;
         if (e.name === 'health') return this.health || 0;
         if (e.name === 'spares') return this.spares || 0;
+        if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         return this.vars[e.name] || 0;
+      }
+      if (e.type === 'rand') {
+        var lo = Math.min(e.min, e.max), hi = Math.max(e.min, e.max);
+        return lo + Math.floor(Math.random() * (hi - lo + 1));
       }
       if (e.type === 'bin') {
         var a = this.evalExpr(e.left), b = this.evalExpr(e.right);
@@ -124,6 +174,7 @@
         if (e.op === '-') return a - b;
         if (e.op === '*') return a * b;
         if (e.op === '/') return b === 0 ? 0 : a / b;
+        if (e.op === '%') return b === 0 ? 0 : a % b;
       }
       return 0;
     },
@@ -131,11 +182,29 @@
     setScore: function (n) {
       this.score = n;
       this.vars.score = n;
-      this.engine.setScore(n);
-      this.engine.emit('scorechange', n);
+      this.engine.setScore(n);   /* the engine emits scorechange once */
+    },
+
+    testCond: function (cond) {
+      if (!cond) return false;
+      if (cond.op === 'and') return this.testCond(cond.left) && this.testCond(cond.right);
+      if (cond.op === 'or') return this.testCond(cond.left) || this.testCond(cond.right);
+      var a = this.evalExpr(cond.left), b = this.evalExpr(cond.right);
+      switch (cond.op) {
+        case '==': return a === b;
+        case '!=': return a !== b;
+        case '>': return a > b;
+        case '<': return a < b;
+        case '>=': return a >= b;
+        case '<=': return a <= b;
+        default: return false;
+      }
     },
 
     execBlock: function (body, payload) {
+      /* `touched` is the part that fired this touch event, so one block can serve every coin */
+      if (payload && payload.name) this.vars.touched = payload.name;
+      if (payload && payload.item) this.vars.tapped = payload.item;
       for (var i = 0; i < body.length; i++) this.exec(body[i], payload);
     },
 
@@ -143,7 +212,17 @@
       if (!this.running) return;
       try {
         switch (s.type) {
-          case 'say': this.engine.say(s.text); break;
+          case 'say': this.engine.say(s.expr ? String(this.evalExpr(s.expr)) : s.text); break;
+          case 'guiblock': {
+            var selfG = this;
+            var spec = s.spec || {};
+            if (spec.kind === 'button' && s.body && s.body.length) {
+              this.engine.guiOp({ op: 'add', spec: spec, onTap: function () { selfG.execBlock(s.body); } });
+            } else {
+              this.engine.guiOp({ op: 'add', spec: spec });
+            }
+            break;
+          }
           case 'button': {
             var self3 = this;
             if (this.engine.showButton) this.engine.showButton(s.label, function () { self3.execBlock(s.body); });
@@ -152,6 +231,17 @@
           case 'timer':
             this.timers.push({ every: Math.max(0.1, s.seconds), acc: 0, body: s.body, once: true });
             break;
+          case 'gui': {
+            var gv = s.value;
+            if (s.expr) { try { gv = this.evalExpr(s.value); } catch (e) { gv = 0; } }
+            if (s.rowExpr && s.value && s.value.length === 2) {
+              var rv = 0;
+              try { rv = this.evalExpr(s.value[1]); } catch (e) { rv = 0; }
+              gv = [s.value[0], rv];
+            }
+            if (this.engine.guiOp) this.engine.guiOp({ op: s.action, name: s.name, prop: s.prop, value: gv });
+            break;
+          }
           case 'hint': if (this.engine.hint) this.engine.hint(s.text); break;
           case 'title': if (this.engine.title) this.engine.title(s.text); break;
           case 'sound': if (this.engine.sound) this.engine.sound(s.name); break;
@@ -161,11 +251,12 @@
           case 'round': if (this.engine.startRound) this.engine.startRound(s.seconds); break;
           case 'weapon': if (this.engine.giveWeapon) this.engine.giveWeapon(s.weapon); break;
           case 'hit': if (this.engine.hitPart) this.engine.hitPart(s.name, s.damage); break;
-          case 'team': if (this.engine.setTeam) this.engine.setTeam(s.name, s.score); break;
+          case 'team': if (this.engine.setTeam) this.engine.setTeam(s.name, s.score, s.op); break;
           case 'tween': if (this.engine.tweenPart) this.engine.tweenPart(s.name, s.pos, s.seconds); break;
           case 'spin': if (this.engine.spinPart) this.engine.spinPart(s.name, s.value); break;
           case 'respawn': if (this.engine.respawn) this.engine.respawn(); break;
           case 'checkpoint': if (this.engine.checkpoint) this.engine.checkpoint(); break;
+          case 'flash': if (this.engine.flashPart) this.engine.flashPart(s.name); break;
           case 'kill': if (this.engine.killPlayer) this.engine.killPlayer(); break;
           case 'health':
             if (this.engine.setHealth) this.engine.setHealth(s.value);
@@ -200,29 +291,70 @@
             else this.setScore(v);
             break;
           }
-          case 'remove': this.engine.removePart(s.name); break;
+          case 'patrol': if (this.engine.patrol) this.engine.patrol(s.name, s.pos, s.seconds); break;
+          case 'chase': if (this.engine.chase) this.engine.chase(s.name, s.speed); break;
+          case 'orbit': if (this.engine.orbit) this.engine.orbit(s.name, s.radius, s.speed); break;
+          case 'bob': if (this.engine.bob) this.engine.bob(s.name, s.amount); break;
+          case 'hud': if (this.engine.hud) this.engine.hud(s.expr ? String(this.evalExpr(s.expr)) : s.text); break;
+          case 'countdown': if (this.engine.countdown) this.engine.countdown(s.seconds); break;
+          case 'spark': if (this.engine.spark) this.engine.spark(s.name); break;
+          case 'revive': if (this.engine.restore) this.engine.restore(s.name); break;
+          case 'fade': if (this.engine.fadePart) this.engine.fadePart(s.name, s.to, s.seconds); break;
+          case 'door': if (this.engine.setDoor) this.engine.setDoor(s.name, s.open, s.seconds); break;
+          case 'setlabel': if (this.engine.setPartLabel) this.engine.setPartLabel(s.name, s.text); break;
+          case 'teleportpart': if (this.engine.teleportPart) this.engine.teleportPart(s.name, s.pos); break;
+          case 'ifnear': {
+            var dist = this.engine.distanceTo ? this.engine.distanceTo(s.name) : 999;
+            this.execBlock(dist <= s.radius ? s.then : (s.else || []));
+            break;
+          }
+          case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
+          case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;
+          case 'jump': if (this.engine.setJump) this.engine.setJump(this.evalExpr(s.expr)); break;
+          case 'gravity': if (this.engine.setGravity) this.engine.setGravity(this.evalExpr(s.expr)); break;
+          case 'freeze': if (this.engine.setFrozen) this.engine.setFrozen(s.on); break;
+          case 'let': this.vars[s.name] = this.evalExpr(s.expr); break;
+          case 'assign': this.vars[s.name] = this.evalExpr(s.expr); break;
+          case 'setworld':
+            if (s.what === 'speed' && this.engine.setSpeed) this.engine.setSpeed(s.value);
+            else if (s.what === 'jump' && this.engine.setJump) this.engine.setJump(s.value);
+            else if (s.what === 'gravity' && this.engine.setGravity) this.engine.setGravity(s.value);
+            else if (s.what === 'jumps' && this.engine.setMaxJumps) this.engine.setMaxJumps(s.value);
+            break;
+          case 'remove': this.engine.removePart(s.nameVar ? this.vars[s.nameVar] : s.name); break;
           case 'hide': this.engine.setVisible(s.name, false); break;
           case 'show': this.engine.setVisible(s.name, true); break;
+          case 'visgroup': if (this.engine.setVisibleGroup) this.engine.setVisibleGroup(s.group, s.on); break;
           case 'playerVis': if (this.engine.setPlayerVisible) this.engine.setPlayerVisible(s.on); break;
           case 'move': this.engine.movePartBy(s.name, s.delta); break;
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
           case 'teleport': this.engine.teleportPlayer(s.pos); break;
+          case 'teleportTo': {
+            var tpRec = this.engine.parts[s.name];
+            if (tpRec) this.engine.teleportPlayer([tpRec.pos.x, tpRec.pos.y + 1, tpRec.pos.z]);
+            break;
+          }
+          case 'setspawn': if (s.part) this.engine.setSpawnPart(s.part); else if (this.engine.setPlayerStart) this.engine.setPlayerStart(s.pos); break;
+          case 'look': {
+            this.look = this.look || {};
+            if (s.color) {
+              if (s.what === 'shirt') this.look.shirt = s.color;
+              else if (s.what === 'pants') this.look.pants = s.color;
+              else if (s.what === 'skin') this.look.body = s.color;
+            } else if (s.what === 'hair') {
+              this.look.hair = (s.value === 'none' ? null : s.value);
+            } else if (s.what === 'hat') {
+              this.look.hat = (s.value === 'none' ? null : s.value);
+            }
+            if (this.engine.avatarLook) this.engine.avatarLook(this.look);
+            break;
+          }
           case 'win': this.engine.win(); break;
           case 'lose': this.engine.lose(); break;
           case 'restart': this.engine.restart(); break;
           case 'boost': this.engine.boost(s.value); break;
           case 'if': {
-            var a = this.evalExpr(s.cond.left), b = this.evalExpr(s.cond.right), ok;
-            switch (s.cond.op) {
-              case '==': ok = a === b; break;
-              case '!=': ok = a !== b; break;
-              case '>': ok = a > b; break;
-              case '<': ok = a < b; break;
-              case '>=': ok = a >= b; break;
-              case '<=': ok = a <= b; break;
-              default: ok = false;
-            }
-            this.execBlock(ok ? s.then : (s.else || []));
+            this.execBlock(this.testCond(s.cond) ? s.then : (s.else || []));
             break;
           }
         }

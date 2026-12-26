@@ -12,7 +12,13 @@
     { id: 'coin', label: 'كوين', size: [1, 1, 1] },
     { id: 'wall', label: 'حيطة', size: [4, 2, 1] },
     { id: 'platform', label: 'منصة', size: [3, 1, 3] },
-    { id: 'tree', label: 'شجرة', size: [2, 3, 2] }
+    { id: 'tree', label: 'شجرة', size: [2, 3, 2] },
+    { id: 'ramp', label: 'منحدر', size: [4, 2, 4] },
+    { id: 'cylinder', label: 'اسطوانة', size: [1.4, 2, 1.4] },
+    { id: 'cone', label: 'مخروط', size: [1.6, 2.2, 1.6] },
+    { id: 'stairs', label: 'سلم', size: [3, 2, 4] },
+    { id: 'pillar', label: 'عمود', size: [1.6, 4, 1.6] },
+    { id: 'ring', label: 'حلقة', size: [2.4, 0.8, 2.4] }
   ];
 
   /* a car and a truck are a few boxes together, so the code stays plain parts */
@@ -71,6 +77,36 @@
       if (rm) p.rotate = Number(rm[1]);
       p.glow = /(^|\s)glow(\s|$)/.test(rest);
       p.bounce = /(^|\s)bounce(\s|$)/.test(rest);
+      /* v15 properties */
+      var dm = /damage\s+(-?[\d.]+)/.exec(rest); if (dm) p.damage = Number(dm[1]);
+      var pm2 = /(^|\s)pad(\s+(-?[\d.]+))?/.exec(rest); if (pm2) p.pad = pm2[3] ? Number(pm2[3]) : 14;
+      var bm = /belt\s+(-?[\d.]+)/.exec(rest); if (bm) p.belt = Number(bm[1]);
+      var om = /opacity\s+([\d.]+)/.exec(rest); if (om) p.opacity = Number(om[1]);
+      var lm = /label\s+"([^"]*)"/.exec(rest); if (lm) p.label = lm[1];
+      p.light = /(^|\s)light(\s|$)/.test(rest);
+      p.nocollide = /(^|\s)(nocollide|noclip)(\s|$)/.test(rest);
+      p.metal = /(^|\s)metal(\s|$)/.test(rest);
+      p.kill = /(^|\s)kill(\s|$)/.test(rest);
+      p.neon = /(^|\s)neon(\s|$)/.test(rest);
+      /* anything the panel does not manage (value, respawn, hp, ...) is kept verbatim
+         so opening the builder never silently drops a property he wrote */
+      p.extra = rest
+        .replace(/size\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+/, '')
+        .replace(/color\s+#[0-9a-fA-F]{3,8}/, '')
+        .replace(/spin\s+-?[\d.]+/, '')
+        .replace(/rotate\s+-?[\d.]+/, '')
+        .replace(/damage\s+-?[\d.]+/, '')
+        .replace(/\bpad\b(\s+-?[\d.]+)?/, '')
+        .replace(/belt\s+-?[\d.]+/, '')
+        .replace(/opacity\s+[\d.]+/, '')
+        .replace(/label\s+"[^"]*"/, '')
+        .replace(/\bglow\b/, '')
+        .replace(/\bbounce\b/, '')
+        .replace(/\blight\b/, '')
+        .replace(/\b(nocollide|noclip)\b/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!p.extra) p.extra = null;
       parts.push(p);
     });
     counter = parts.length;
@@ -86,6 +122,17 @@
     if (p.spin) s += ' spin ' + n(p.spin);
     if (p.glow) s += ' glow';
     if (p.bounce) s += ' bounce';
+    if (p.metal) s += ' metal';
+    if (p.neon) s += ' neon';
+    if (p.kill) s += ' kill';
+    if (p.opacity !== undefined && p.opacity !== null && p.opacity !== '') s += ' opacity ' + n(p.opacity);
+    if (p.light) s += ' light';
+    if (p.nocollide) s += ' nocollide';
+    if (p.label) s += ' label "' + String(p.label).replace(/"/g, '') + '"';
+    if (p.damage) s += ' damage ' + n(p.damage);
+    if (p.pad) s += ' pad ' + n(p.pad);
+    if (p.belt) s += ' belt ' + n(p.belt);
+    if (p.extra) s += ' ' + p.extra;
     return s;
   }
 
@@ -269,7 +316,37 @@
     return e;
   }
 
+  function fillPartList() {
+    var box = document.getElementById('bList');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!parts.length) {
+      box.appendChild(el('div', 'b-list-empty', 'مفيش أجزاء لسه — ضيف من فوق.'));
+      return;
+    }
+    parts.forEach(function (pt, idx) {
+      var row = el('div', 'b-list-row' + (idx === selected ? ' on' : ''));
+      row.appendChild(el('span', 'b-list-name', pt.name));
+      row.appendChild(el('span', 'b-list-type', pt.type));
+      var del = el('button', 'b-list-del', '✕');
+      del.title = 'امسح ' + pt.name;
+      del.onclick = function (ev) {
+        ev.stopPropagation();
+        parts.splice(idx, 1);
+        if (selected === idx) selected = -1;
+        else if (selected > idx) selected--;
+        draw();
+        fillProps();
+        writeCode();
+      };
+      row.appendChild(del);
+      row.onclick = function () { selected = idx; draw(); fillProps(); };
+      box.appendChild(row);
+    });
+  }
+
   function fillProps() {
+    fillPartList();
     var box = document.getElementById('bProps');
     if (!box) return;
     box.innerHTML = '';
@@ -336,14 +413,40 @@
     sp2.appendChild(si2);
     box.appendChild(sp2);
 
+    /* v15: the properties that make a part behave, not just move */
+    field('ضرر', p.damage || 0, function (v) { p.damage = v || null; writeCode(); }, '5');
+    field('نطة (pad)', p.pad || 0, function (v) { p.pad = v || null; writeCode(); }, '2');
+    field('سير (belt)', p.belt || 0, function (v) { p.belt = v || null; writeCode(); }, '1');
+    field('شفافية', p.opacity === undefined || p.opacity === null ? 1 : p.opacity,
+      function (v) { p.opacity = (v >= 1 || v <= 0) ? null : v; writeCode(); }, '0.1');
+
+    var labRow = el('label', 'b-field');
+    labRow.appendChild(el('span', null, 'اسم فوق الجزء'));
+    var labIn = document.createElement('input');
+    labIn.type = 'text';
+    labIn.value = p.label || '';
+    labIn.oninput = function () { p.label = labIn.value || null; writeCode(); };
+    labRow.appendChild(labIn);
+    box.appendChild(labRow);
+
+    var propRow = el('div', 'b-row');
+    [['ضوء', 'light'], ['يعدّي منه', 'nocollide'], ['موت', 'kill']].forEach(function (t) {
+      var b = el('button', 'btn small' + (p[t[1]] ? '' : ' ghost'), t[0]);
+      b.onclick = function () { p[t[1]] = !p[t[1]]; fillProps(); writeCode(); };
+      propRow.appendChild(b);
+    });
+    box.appendChild(propRow);
+
     var matRow = el('div', 'b-row');
     matRow.appendChild(el('span', 'b-lab', 'المادة'));
-    [['عادي', null], ['لمعة', 'glow'], ['نطاط', 'bounce']].forEach(function (m) {
-      var cur = m[1] === 'glow' ? p.glow : m[1] === 'bounce' ? p.bounce : (!p.glow && !p.bounce);
+    [['عادي', null], ['لمعة', 'glow'], ['نطاط', 'bounce'], ['معدن', 'metal'], ['نيون', 'neon']].forEach(function (m) {
+      var cur = m[1] ? !!p[m[1]] : (!p.glow && !p.bounce && !p.metal && !p.neon);
       var mb = el('button', 'btn small' + (cur ? '' : ' ghost'), m[0]);
       mb.onclick = function () {
         p.glow = m[1] === 'glow';
         p.bounce = m[1] === 'bounce';
+        p.metal = m[1] === 'metal';
+        p.neon = m[1] === 'neon';
         writeCode();
         fillProps();
       };
@@ -421,6 +524,64 @@
     });
     host.appendChild(tools);
 
+    /* v15.21: GUI elements you can add by tapping, right here in the builder */
+    var GUI_ADDS = [
+      { label: 'لوحة', code: 'gui panel "لوحة" at 6 4 size 88 10 color #0b1220 round 12' },
+      { label: 'نص', code: 'gui text "نص1" "كلام" at 10 6 font 16 color #ffffff' },
+      { label: 'شريط صحة', code: 'gui bar "صحة" at 8 84 size 62 4 color #e2504a value 100 max 100' },
+      { label: 'زرار', code: 'gui button "زر" "ابدأ" at 6 70 size 40 9 color #4f46e5' },
+      { label: 'زرار بصوت', code: 'gui button "زر" "دوس" at 6 70 size 40 9 color #4f46e5 sound "pop"' },
+      { label: 'قائمة', code: 'gui menu "قائمة" "اختار" at 10 24 size 50 44 items "ابدأ" "مساعدة"' },
+      { label: 'نافذة', code: 'gui dialog "تأكيد" "متأكد؟" yes "أيوه" no "لأ" at 8 36 size 84 26' },
+      { label: 'أيقونة', code: 'gui image "أيقونة" coin at 84 4 size 9 7' },
+      { label: 'متصدرين', code: 'gui board "مت" at 62 16 size 34 30 color #0b1220' },
+      { label: 'عداد نقاط', code: 'gui counter "نقاط" at 62 5 size 32 6' },
+      { label: 'عداد وقت', code: 'gui timer "وقت" at 8 14 size 22 6' },
+      { label: 'شريط سحب', code: 'gui slider "السرعة" at 8 60 size 60 6 max 30 value 14' },
+      { label: 'شريط صحة تلقائي', code: 'gui bar "صحة" at 8 84 size 62 4 color #e2504a auto health' },
+      { label: 'شريط وقت تلقائي', code: 'gui bar "وقت" at 8 90 size 62 4 color #4f46e5 auto timer' },
+      { label: 'أسهم', code: 'gui pad "اسهم" at 6 70 size 30 22' },
+      { label: 'زرار نطة', code: 'gui jump "نطة" "نط" at 74 74 size 22 16' },
+      { label: 'خانة كتابة', code: 'gui input "اسمك" "اكتب اسمك" at 8 62 size 60 8' },
+      { label: 'قايمة متجر', code: 'gui list "متجر" "اختار" at 8 20 size 52 40 items "سيف 10" "درع 20"' },
+      { label: 'أفضل نتيجة', code: 'gui best "أفضل" at 60 12 size 34 6' },
+      { label: 'فريقي', code: 'gui team "فريقي" at 8 18 size 40 6' }
+    ];
+    var guiBar = el('div', 'b-tools b-gui');
+    var guiHead = el('div', 'b-gui-head', 'واجهة على الشاشة (GUI)');
+    guiBar.appendChild(guiHead);
+    GUI_ADDS.forEach(function (g) {
+      var b = el('button', 'btn ghost small', g.label);
+      b.onclick = function () { addGuiLine(g.code); };
+      guiBar.appendChild(b);
+    });
+    host.appendChild(guiBar);
+
+    /* parts with a behaviour built in, so a kid gets a pet or a monster with one tap */
+    var PART_ADDS = [
+      { label: 'كلب بيتبعك', code: 'part box "كلب" at 2 0.5 2 size 1 1 1 color #8b5a2b follow 3' },
+      { label: 'حاجة مربوطة', code: 'part box "قبعة" at 0 2 0 size 1.1 0.4 1.1 color #4f46e5 weld' },
+      { label: 'نيازك', code: 'part ball "نيازك" at 0 13 0 size 1.6 1.6 1.6 color #e2504a damage 15 knock 10 spawner 1.5 max 6 opacity 0.18 nocollide' },
+      { label: 'وحش بيضرب', code: 'part box "وحش" at 0 1 -8 size 2 2 2 color #e2504a damage 20 knock 12' },
+      { label: 'عدو بيجري وبيرمي', code: 'part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10\n\nchase "عدو" speed 4' },
+      { label: 'درع 8 ثواني', code: 'part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8' },
+      { label: 'حاجة بترمي نار', code: 'part ball "قذيفة" at 0 3 -12 size 1 1 1 color #e2504a glow damage 10 shoot 1.5 shootspeed 12' },
+      { label: 'عملة بترجع', code: 'part coin "عملة" at 2 1 2 value 5 respawn 4' },
+      { label: 'زرار بينزل', code: 'part box "زرار" at 4 0.5 0 size 2 1 2 color #e2504a button' },
+      { label: 'زرار بتمسكه', code: 'gui button "زر" "امسك" at 30 70 size 40 9 color #4f46e5 hold' },
+      { label: 'مصعد بزرار', code: 'part platform "مصعد" at 0 1 -6 size 4 0.6 4 color #4f46e5 lift "زر" liftspeed 5' },
+      { label: 'علامة حفظ', code: 'part box "علامة" at 0 1 -8 size 3 2 1 color #4f46e5 checkpoint' },
+      { label: 'منصة متحركة', code: 'part platform "منصة" at -8 1 0 size 5 0.6 5 color #4f46e5 path "-8 1 0" "8 1 0" pace 5' }
+    ];
+    var partBar = el('div', 'b-tools b-gui');
+    partBar.appendChild(el('div', 'b-gui-head', 'أجزاء جاهزة (بتتحرك لوحدها)'));
+    PART_ADDS.forEach(function (g) {
+      var b = el('button', 'btn ghost small', g.label);
+      b.onclick = function () { addGuiLine(g.code); };
+      partBar.appendChild(b);
+    });
+    host.appendChild(partBar);
+
     canvas = document.createElement('canvas');
     canvas.className = 'b-canvas';
     canvas.width = 640;
@@ -431,6 +592,12 @@
     canvas.addEventListener('pointerleave', onUp);
     host.appendChild(canvas);
     ctx = canvas.getContext('2d');
+
+    /* the list of every part in the game: tap to select, ✕ to delete - the quick way to
+       clear out the extra copies that pile up */
+    var list = el('div', 'b-list');
+    list.id = 'bList';
+    host.appendChild(list);
 
     var props = el('div', 'b-props');
     props.id = 'bProps';
@@ -451,6 +618,24 @@
     host.appendChild(row);
 
     loadFromCode();
+  }
+
+  /* append one GUI line to the game code, then reload the preview */
+  function addGuiLine(line) {
+    var src = readCode().join('\n');
+    var name = (/^(?:gui\s+\w+)\s+"([^"]+)"/.exec(line) || [])[1];
+    var use = line;
+    if (name && src.indexOf('"' + name + '"') >= 0) {
+      var n = 2;
+      while (src.indexOf('"' + name + n + '"') >= 0) n++;
+      use = line.replace('"' + name + '"', '"' + name + n + '"');
+    }
+    var next = (src.replace(/\s+$/, '') + '\n' + use + '\n');
+    if (root.LZApp && LZApp.setCode) LZApp.setCode(next);
+    else { var ta = document.getElementById('code'); if (ta) ta.value = next; }
+    loadFromCode();
+    try { if (root.LZApp && LZApp.run && !LZApp.playMode()) LZApp.run(); } catch (e) { /* preview only */ }
+    if (root.LZApp && LZApp.toast) LZApp.toast('اتضافت ' + (name || 'عنصر') + ' — عدّل مكانها من الكود', 2200);
   }
 
   function dock() {

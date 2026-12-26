@@ -38,6 +38,118 @@
     return t;
   }
 
+  /* a small health bar that floats over a part with hp (like a Roblox enemy) */
+  function makeHpBar(max) {
+    var cv = document.createElement('canvas');
+    cv.width = 192; cv.height = 32;
+    var tex = new THREE.CanvasTexture(cv);
+    var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    spr.scale.set(3.4, 0.6, 1);
+    var draw = function (left, total) {
+      var ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, 192, 32);
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0, 0, 192, 32);
+      ctx.strokeStyle = '#ffffff88';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, 189, 29);
+      var frac = Math.max(0, Math.min(1, total ? left / total : 0));
+      ctx.fillStyle = frac > 0.5 ? '#3ddc84' : (frac > 0.25 ? '#ffd166' : '#ff5a4d');
+      ctx.fillRect(4, 4, Math.max(0, 184 * frac), 24);
+      tex.needsUpdate = true;
+    };
+    draw(max, max);
+    return { sprite: spr, draw: draw };
+  }
+
+  /* a speech bubble that floats over a part that has something to say */
+  function makeTalkBubble(text) {
+    var W = 320, H = 96;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    var tex = new THREE.CanvasTexture(cv);
+    var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    spr.scale.set(4.6, 1.38, 1);
+    var words = String(text || '').split(/\s+/);
+    var lines = [], cur = '';
+    ctx.font = '700 26px system-ui, sans-serif';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + ' ' + words[i]) : words[i];
+      if (ctx.measureText(test).width > W - 28 && cur) { lines.push(cur); cur = words[i]; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    lines = lines.slice(0, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0b1220';
+    ctx.lineWidth = 6;
+    var r = 18, boxH = Math.min(H - 8, 22 + lines.length * 30);
+    var y0 = (H - boxH) / 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(4, y0, W - 8, boxH, r);
+    else ctx.rect(4, y0, W - 8, boxH);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0b1220';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var j = 0; j < lines.length; j++) {
+      ctx.fillText(lines[j], W / 2, y0 + 22 + j * 30);
+    }
+    tex.needsUpdate = true;
+    spr.visible = false;
+    return spr;
+  }
+
+  function patternTexture(base, kind, accent) {
+    var S = 64, cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, S, S);
+    ctx.fillStyle = accent || '#ffffff';
+    var i, j;
+    if (kind === 'stripes') {
+      for (i = 0; i < S; i += 16) ctx.fillRect(i, 0, 8, S);
+    } else if (kind === 'checker') {
+      for (j = 0; j < S; j += 16) for (i = 0; i < S; i += 16) if (((i + j) / 16) % 2 === 0) ctx.fillRect(i, j, 16, 16);
+    } else if (kind === 'dots') {
+      for (j = 8; j < S; j += 16) for (i = 8; i < S; i += 16) {
+        ctx.beginPath(); ctx.arc(i, j, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (kind === 'bricks') {
+      /* a brick wall: two rows offset, with mortar lines */
+      for (j = 0; j < S; j += 16) {
+        var off = (Math.floor(j / 16) % 2) ? 8 : 0;
+        for (i = -8; i < S; i += 16) ctx.fillRect(i + off, j + 1, 14, 14);
+      }
+    } else if (kind === 'wood') {
+      /* planks with grain lines */
+      for (j = 0; j < S; j += 16) {
+        ctx.fillRect(0, j + 1, S, 14);
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath(); ctx.moveTo(0, j + 8); ctx.lineTo(S, j + 8); ctx.stroke();
+      }
+    } else if (kind === 'grass') {
+      for (i = 0; i < 90; i++) {
+        var gx = Math.random() * S, gy = Math.random() * S;
+        ctx.fillRect(gx, gy, 2, 5);
+      }
+    } else if (kind === 'tiles') {
+      ctx.strokeStyle = accent || '#ffffff';
+      ctx.lineWidth = 2;
+      for (i = 0; i <= S; i += 16) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      }
+    }
+    var t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
   function studTexture(hex) {
     var S = 256, cell = 64;
     var cv = document.createElement('canvas');
@@ -105,9 +217,13 @@
 
     _initThree: function () {
       var self = this;
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-      this.renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.75));
-      this.renderer.shadowMap.enabled = true;
+      /* a phone is not a gaming PC: fewer pixels and no shadow pass, so it stays smooth */
+      var coarse = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
+      var small = (root.innerWidth || 1024) <= 820;
+      this.mobile = coarse || small;
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !this.mobile, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, this.mobile ? 1.5 : 1.75));
+      this.renderer.shadowMap.enabled = !this.mobile;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if ('outputColorSpace' in this.renderer) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -314,17 +430,36 @@
       });
       root.addEventListener('keyup', function (e) { self.keys[self._keyName(e)] = false; });
 
-      var dragId = null, lastX = 0;
+      var dragId = null, lastX = 0, downX = 0, downY = 0, downAt = 0, movedPx = 0;
       this.canvas.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse') return;
+        /* stop the browser turning this touch into a second, duplicate mouse click */
+        if (e.cancelable) e.preventDefault();
         dragId = e.pointerId; lastX = e.clientX;
+        downX = e.clientX; downY = e.clientY; downAt = Date.now(); movedPx = 0;
       });
       this.canvas.addEventListener('pointermove', function (e) {
         if (dragId !== e.pointerId) return;
         self.yaw -= (e.clientX - lastX) * 0.006;
         lastX = e.clientX;
+        movedPx += Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY);
+        downX = e.clientX; downY = e.clientY;
       });
-      root.addEventListener('pointerup', function (e) { if (dragId === e.pointerId) dragId = null; });
+      root.addEventListener('pointerup', function (e) {
+        if (dragId !== e.pointerId) return;
+        dragId = null;
+        /* a short tap is a click: this is how a phone presses a button or a lever */
+        if (movedPx < 10 && Date.now() - downAt < 500 && self.state.running) {
+          self._touchTapAt = Date.now();
+          var tapHit = self._pickAt(e.clientX, e.clientY);
+          if (tapHit) {
+            var tapRec = self.parts[tapHit];
+            if (tapRec && tapRec.button) self.pressPart(tapHit);
+            self.emit('click:' + tapHit, { name: tapHit });
+          }
+          self.emit('click', {});
+        }
+      });
       root.addEventListener('pointercancel', function () { dragId = null; });
 
       this.canvas.addEventListener('mousedown', function (e) {
@@ -333,10 +468,15 @@
       root.addEventListener('mouseup', function (e) {
         if (!self.dragging) return;
         self.dragging = false;
+        if (self._touchTapAt && Date.now() - self._touchTapAt < 500) return;   /* the tap already fired */
         if (self.dragMoved < 6 && self.state.running) {
           /* a click that landed on a shape also fires click:<name> */
           var hit = self._pickAt(e.clientX, e.clientY);
-          if (hit) self.emit('click:' + hit, { name: hit });
+          if (hit) {
+            var hitRec = self.parts[hit];
+            if (hitRec && hitRec.button) self.pressPart(hit);
+            self.emit('click:' + hit, { name: hit });
+          }
           self.emit('click', {});
         }
       });
@@ -405,11 +545,25 @@
       if (this.onSpares) this.onSpares(this.state.spares);
     },
 
+    setMaxJumps: function (n) { this.state.maxJumps = Math.max(1, Math.round(Number(n) || 1)); },
+    setPaused: function (on) { this.state.paused = !!on; if (this.onPaused) this.onPaused(!!on); },
+
     _tryJump: function () {
-      if (this.state.won || this.state.lost) return;
-      if (!this.player.grounded) return;
+      if (this.state.won || this.state.lost || this.state.paused) return;
+      if (this.state.sitting) {
+        /* jumping off a seat stands the player up */
+        this.state.sitting = null;
+        this.player.vel.y = this.state.jumpPower * 0.8;
+        this.player.grounded = false;
+        this.emit('jump', {});
+        return;
+      }
+      var maxJ = this.state.maxJumps || 1;
+      var used = this.state.jumpsUsed || 0;
+      if (!this.player.grounded && used >= maxJ - 1) return;
       this.player.vel.y = this.state.jumpPower;
       this.player.grounded = false;
+      this.state.jumpsUsed = used + 1;
       this.emit('jump', {});
     },
 
@@ -445,7 +599,21 @@
     setSpeed: function (s) { this.state.speed = s; },
     setJump: function (j) { this.state.jumpPower = j; },
     setGoal: function (n) { this.state.goal = n; this._pushScore(); },
-    setPlayerStart: function (p) { this.state.startPos = p; },
+    /* a GUI button being held down (used by `lift "زر"`) */
+    setHeld: function (name, on) {
+      if (!this.state.held) this.state.held = {};
+      this.state.held[name] = !!on;
+    },
+    setPlayerStart: function (p) { this.state.startPos = p; this.state.spawnPart = null; },
+    /* spawn at a part, and keep following it if it moves */
+    setSpawnPart: function (name) {
+      var r = this.parts[name];
+      if (!r) return false;
+      this.state.spawnPart = name;
+      this.state.checkpoint = [r.pos.x, r.pos.y + r.size[1] * 0.5 + 1.2, r.pos.z];
+      this.state.startPos = this.state.checkpoint;
+      return true;
+    },
     setCameraMode: function (m, pos, look) {
       this.state.cameraMode = m;
       this.state.cameraPos = pos || null;
@@ -462,6 +630,8 @@
         case 'coin': return [0.9, 0.9, 0.9];
         case 'ball': return [1, 1, 1];
         case 'tree': return [1.6, 3.2, 1.6];
+        case 'ramp': return [6, 3, 4];
+        case 'cylinder': return [1.4, 2, 1.4];
         default: return [1, 1, 1];
       }
     },
@@ -471,8 +641,27 @@
       var size = this._partSize(p.partType, p.size);
       var color = p.color || (p.partType === 'coin' ? '#f2c14e' : p.partType === 'tree' ? '#2f7d43' : '#8f9bb3');
       var group = new THREE.Group();
-      var mat = new THREE.MeshLambertMaterial({ color: color });
-      if (p.glow || p.partType === 'coin') mat.emissive = new THREE.Color(color).multiplyScalar(0.22);
+      var mat;
+      if (p.metal) {
+        mat = new THREE.MeshPhongMaterial({ color: color, shininess: 90, specular: 0x9aa3ad });
+      } else {
+        mat = new THREE.MeshLambertMaterial({ color: color });
+      }
+      if (p.pattern) {
+        mat.map = patternTexture(color, p.pattern, p.patternColor || '#ffffff');
+        mat.color = new THREE.Color('#ffffff');
+        mat.needsUpdate = true;
+      }
+      if (p.neon) {
+        mat.emissive = new THREE.Color(color);
+        if ('emissiveIntensity' in mat) mat.emissiveIntensity = 1;
+      } else if (p.glow || p.partType === 'coin') {
+        mat.emissive = new THREE.Color(color).multiplyScalar(0.22);
+      }
+      if (p.opacity !== undefined && p.opacity !== null) {
+        mat.transparent = true;
+        mat.opacity = Math.max(0.06, Math.min(1, Number(p.opacity) || 0));
+      }
       var mesh;
 
       if (p.partType === 'coin') {
@@ -526,6 +715,40 @@
           var earR = earL.clone(); earR.position.x = 0.26; group.add(earR);
         }
         mesh = null;
+      } else if (p.partType === 'ramp') {
+        /* a wedge: a triangle extruded across its depth, so you can walk up it */
+        var shape = new THREE.Shape();
+        shape.moveTo(-size[0] / 2, -size[1] / 2);
+        shape.lineTo(size[0] / 2, -size[1] / 2);
+        shape.lineTo(size[0] / 2, size[1] / 2);
+        shape.lineTo(-size[0] / 2, -size[1] / 2);
+        var wedge = new THREE.ExtrudeGeometry(shape, { depth: size[2], bevelEnabled: false });
+        wedge.translate(0, 0, -size[2] / 2);
+        mesh = new THREE.Mesh(wedge, mat);
+      } else if (p.partType === 'cylinder') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(size[0] / 2, size[0] / 2, size[1], 20), mat);
+      } else if (p.partType === 'cone') {
+        mesh = new THREE.Mesh(new THREE.ConeGeometry(size[0] / 2, size[1], 20), mat);
+      } else if (p.partType === 'pillar') {
+        var shaft = new THREE.Mesh(new THREE.CylinderGeometry(size[0] * 0.32, size[0] * 0.32, size[1], 16), mat);
+        shaft.castShadow = true; group.add(shaft);
+        var capTop = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1] * 0.1, size[2]), mat);
+        capTop.position.y = size[1] * 0.45; capTop.castShadow = true; group.add(capTop);
+        var capBase = capTop.clone(); capBase.position.y = -size[1] * 0.45; group.add(capBase);
+        mesh = null;
+      } else if (p.partType === 'ring') {
+        mesh = new THREE.Mesh(new THREE.TorusGeometry(size[0] / 2, Math.max(0.06, size[1] * 0.18), 12, 26), mat);
+        mesh.rotation.x = Math.PI / 2;
+      } else if (p.partType === 'stairs') {
+        var steps = Math.max(2, Math.min(8, Math.round(size[1] / 0.5)));
+        var stepH = size[1] / steps, stepD = size[2] / steps;
+        for (var si = 0; si < steps; si++) {
+          var stepMesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], stepH, stepD), mat);
+          stepMesh.position.set(0, -size[1] / 2 + stepH / 2 + si * stepH, -size[2] / 2 + stepD / 2 + si * stepD);
+          stepMesh.castShadow = true; stepMesh.receiveShadow = true;
+          group.add(stepMesh);
+        }
+        mesh = null;
       } else if (p.partType === 'tree') {
         var trunk = new THREE.Mesh(new THREE.BoxGeometry(0.35, size[1] * 0.55, 0.35),
           new THREE.MeshLambertMaterial({ color: 0x6b4b2a }));
@@ -540,30 +763,171 @@
       }
       if (mesh) { mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); }
 
+      /* a part can carry its own label, a light, or both */
+      if (p.label) {
+        var lab = this._textSprite(String(p.label), '#ffffff');
+        lab.position.y = size[1] / 2 + 0.75;
+        group.add(lab);
+      }
+      if (p.light) {
+        var pl = new THREE.PointLight(new THREE.Color(color).getHex(), 1.5, 16, 2);
+        pl.position.y = size[1] / 2 + 0.4;
+        group.add(pl);
+      }
+      if (p.rotate) group.rotation.y = Number(p.rotate) * Math.PI / 180;
+
       group.position.set(p.pos[0], p.pos[1], p.pos[2]);
       group.userData.partName = p.name;
       this.world.add(group);
 
+      var solidType = (p.partType === 'box' || p.partType === 'wall' || p.partType === 'platform' ||
+                       p.partType === 'tree' || p.partType === 'ramp' || p.partType === 'cylinder' ||
+                       p.partType === 'cone' || p.partType === 'pillar' || p.partType === 'stairs');
       var rec = {
         name: p.name, type: p.partType, group: group, mesh: mesh, mat: mat,
         pos: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
         size: size, spin: p.spin || (p.partType === 'coin' ? 1.8 : 0), bounce: !!p.bounce,
         baseY: p.pos[1], inside: false, rotY: (p.rotate !== undefined ? p.rotate * Math.PI / 180 : undefined),
-        solid: (p.partType === 'box' || p.partType === 'wall' || p.partType === 'platform' || p.partType === 'tree')
+        solid: solidType && !p.nocollide && !p.zone,
+        spec: p,
+        damage: p.damage !== undefined ? Number(p.damage) : (p.kill ? 1000 : 0),
+        heal: p.heal !== undefined ? Number(p.heal) : 0,
+        pad: p.pad !== undefined ? Number(p.pad) : 0,
+        belt: p.belt !== undefined ? Number(p.belt) : 0,
+        value: p.value !== undefined ? Number(p.value) : null,
+        respawn: p.respawn !== undefined ? Number(p.respawn) : 0,
+        speedSet: p.speed !== undefined ? Number(p.speed) : 0,
+        gravitySet: p.gravity !== undefined ? Number(p.gravity) : 0,
+        kill: !!p.kill,
+        seat: !!p.seat,
+        portal: p.portal || '',
+        button: !!p.button,
+        sound: p.sound || '',
+        hp: p.hp !== undefined ? Number(p.hp) : undefined,
+        spawner: p.spawner !== undefined ? Number(p.spawner) : 0,
+        spawnMax: p.spawnMax !== undefined ? Number(p.spawnMax) : 6,
+        follow: p.follow ? Number(p.follow) : 0,
+        knock: p.knock !== undefined ? Number(p.knock) : 7,
+        weld: !!p.weld,
+        checkpoint: !!p.checkpoint,
+        lift: p.lift || '',
+        shield: p.shield !== undefined ? Number(p.shield) : 0,
+        stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
+        shoot: p.shoot !== undefined ? Number(p.shoot) : 0,
+        shootSpeed: p.shootSpeed !== undefined ? Number(p.shootSpeed) : 14,
+        liftSpeed: p.liftSpeed !== undefined ? Number(p.liftSpeed) : 4,
+        path: (p.path && p.path.length > 1) ? p.path : null,
+        pace: p.pace !== undefined ? Number(p.pace) : 4,
+        pathI: 1,
+        faller: !!p.faller
       };
+      if (p.talk) {
+        var bubble = makeTalkBubble(p.talk);
+        bubble.position.set(0, size[1] * 0.5 + 1.1, 0);
+        rec.talkBubble = bubble;
+        rec.talkText = String(p.talk);
+        rec.talkShown = false;
+        group.add(bubble);
+      }
+      if (rec.hp !== undefined) {
+        var bar = makeHpBar(rec.hp);
+        rec.health = rec.hp;
+        rec.hpBar = bar;
+        bar.sprite.position.set(0, size[1] * 0.5 + 0.75, 0);
+        group.add(bar.sprite);
+      }
       this.parts[p.name] = rec;
       if (rec.solid) this.solids.push(rec); else this.triggers.push(rec);
       return rec;
     },
 
-    removePart: function (name) {
+    /* a part with `spawner N` drops a copy of itself every N seconds (Roblox-ish spawner) */
+    _spawnClone: function (rec) {
+      if (!rec || !rec.spec) return null;
+      var live = (rec.cloneNames || []).filter(function (n) { return !!this.parts[n]; }, this);
+      rec.cloneNames = live;
+      var cap = Math.max(1, rec.spawnMax || 6);
+      while (rec.cloneNames.length >= cap) {
+        var oldest = rec.cloneNames.shift();
+        this.removePart(oldest, false);
+      }
+      this._cloneSeq = (this._cloneSeq || 0) + 1;
+      var name = rec.name + '~' + this._cloneSeq;
+      var spec = {};
+      for (var k in rec.spec) if (Object.prototype.hasOwnProperty.call(rec.spec, k)) spec[k] = rec.spec[k];
+      spec.name = name;
+      spec.spawner = undefined;
+      spec.spawnMax = undefined;
+      spec.faller = true;
+      spec.opacity = 1;
+      spec.talk = null;
+      spec.respawn = undefined;
+      var spread = Math.max(1.5, (rec.size[0] || 1) * 0.8);
+      spec.pos = [rec.pos.x + (Math.random() - 0.5) * spread * 2,
+                  rec.pos.y + Math.random() * 0.6,
+                  rec.pos.z + (Math.random() - 0.5) * spread * 2];
+      try {
+        this.addPart(spec);
+      } catch (e) {
+        return null;
+      }
+      var made = this.parts[name];
+      if (made) { made.faller = true; made.fallVy = 0; made.spawnedBy = rec.name; }
+      rec.cloneNames.push(name);
+      return name;
+    },
+
+    /* a part with `shoot N` throws a copy of itself at the player every N seconds */
+    _shootAt: function (rec) {
+      if (!rec || !rec.spec) return;
+      var nm = this._spawnClone(rec);
+      if (!nm) return;
+      var m = this.parts[nm];
+      if (!m) return;
+      m.faller = false;
+      var px = this.player.pos.x - m.pos.x, py = (this.player.pos.y + 0.9) - m.pos.y, pz = this.player.pos.z - m.pos.z;
+      var len = Math.sqrt(px * px + py * py + pz * pz) || 1;
+      var sp = rec.shootSpeed || 14;
+      m.shotVel = { x: (px / len) * sp, y: (py / len) * sp, z: (pz / len) * sp };
+      m.shotLife = 0;
+      if (this.onSound) this.onSound('whoosh');
+    },
+
+    removePart: function (name, keepForRespawn) {
       var r = this.parts[name];
       if (!r) return;
       this.world.remove(r.group);
       if (r.mesh && r.mesh.geometry) r.mesh.geometry.dispose();
+      if (r.spec) { this._removed = this._removed || {}; this._removed[name] = r.spec; }
       delete this.parts[name];
       this.solids = this.solids.filter(function (x) { return x !== r; });
       this.triggers = this.triggers.filter(function (x) { return x !== r; });
+      /* a coin with `respawn 4` comes back on its own after 4 seconds */
+      if (keepForRespawn !== false && r.respawn > 0 && r.spec) {
+        var self = this;
+        setTimeout(function () {
+          if (!self.parts[r.name] && self.state.running) { try { self.addPart(r.spec); } catch (e) { /* gone */ } }
+        }, Math.max(200, r.respawn * 1000));
+      }
+    },
+
+    /* put a removed part back exactly where it was */
+    restore: function (name) {
+      if (this.parts[name]) return this.parts[name];
+      var spec = this._removed && this._removed[name];
+      if (spec) return this.addPart(spec);
+      return null;
+    },
+
+    /* a whole group of parts shows or hides together, like a Roblox model */
+    setVisibleGroup: function (group, v) {
+      var self = this, n = 0;
+      Object.keys(this.parts).forEach(function (k) {
+        var r = self.parts[k];
+        if (r && r.spec && r.spec.group === group) { r.group.visible = !!v; n++; }
+      });
+      if (n) this._reindex();
+      return n;
     },
 
     setVisible: function (name, v) {
@@ -597,7 +961,8 @@
       this.solids = []; this.triggers = [];
       Object.keys(this.parts).forEach(function (k) {
         var r = self.parts[k];
-        r.solid = r.group.visible && (r.type === 'box' || r.type === 'wall' || r.type === 'platform' || r.type === 'tree');
+        r.solid = r.group.visible && (r.type === 'box' || r.type === 'wall' || r.type === 'platform' ||
+                                      r.type === 'tree' || r.type === 'ramp' || r.type === 'cylinder');
         if (r.solid) self.solids.push(r); else self.triggers.push(r);
       });
     },
@@ -612,9 +977,178 @@
       this.state.boostUntil = performance.now() + 4000;
     },
 
+    /* ---------- v15: part behaviours ---------- */
+
+    _textSprite: function (text, color) {
+      var cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 64;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(10,16,28,.72)';
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(2, 6, 252, 52, 14); ctx.fill(); } else { ctx.fillRect(2, 6, 252, 52); }
+      ctx.fillStyle = color || '#ffffff';
+      ctx.font = 'bold 34px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(text).slice(0, 18), 128, 34);
+      var tex = new THREE.CanvasTexture(cv);
+      var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      spr.scale.set(3.2, 0.8, 1);
+      return spr;
+    },
+
+    /* a part that acts like a button dips when it is pressed */
+    pressPart: function (name) {
+      var r = this.parts[name]; if (!r || !r.group) return;
+      var g = r.group, y0 = g.position.y;
+      g.position.y = y0 - Math.min(0.25, r.size[1] * 0.18);
+      setTimeout(function () { if (g) g.position.y = y0; }, 130);
+    },
+
+    /* a short white flash on a part: feedback for a hit, a score or a button */
+    flashPart: function (name) {
+      var r = this.parts[name]; if (!r || !r.mat) return;
+      var mat = r.mat;
+      var hadEmissive = mat.emissive ? mat.emissive.getHex() : null;
+      if (mat.emissive) mat.emissive.setHex(0xffffff);
+      mat.needsUpdate = true;
+      setTimeout(function () {
+        if (!mat) return;
+        if (mat.emissive && hadEmissive !== null) mat.emissive.setHex(hadEmissive);
+        mat.needsUpdate = true;
+      }, 160);
+    },
+
+    /* a part walks to a point and back, forever */
+    patrol: function (name, to, secs) {
+      var r = this.parts[name]; if (!r) return;
+      r.patrol = {
+        from: r.pos.clone(), to: new THREE.Vector3(to[0], to[1], to[2]),
+        dur: Math.max(0.3, Number(secs) || 2), t: 0, back: false
+      };
+      r.baseY = r.pos.y;
+    },
+
+    /* a part runs at the player (a chaser) */
+    chase: function (name, speed) {
+      var r = this.parts[name]; if (!r) return;
+      r.chase = Math.max(0.2, Number(speed) || 3);
+    },
+
+    /* a part circles its own spot */
+    orbit: function (name, radius, speed) {
+      var r = this.parts[name]; if (!r) return;
+      r.orbit = { center: r.pos.clone(), radius: Number(radius) || 3, speed: Number(speed) || 1, a: 0 };
+      r.baseY = r.pos.y;
+    },
+
+    /* a part floats up and down */
+    bob: function (name, amount) {
+      var r = this.parts[name]; if (!r) return;
+      r.bobAmount = Math.abs(Number(amount) || 0.5);
+      r.baseY = r.pos.y;
+    },
+
+    /* one line of text that stays on the screen for the whole game */
+    /* on-screen GUI built by the game (text / panel / bar / button) */
+    guiOp: function (cmd) {
+      if (!cmd) return;
+      if (cmd.op === 'add' && cmd.spec && cmd.onTap) cmd.spec.onTap = cmd.onTap;
+      if (this.onGui) this.onGui(cmd);
+    },
+
+    guiClear: function () {
+      if (this.onGui) this.onGui({ op: 'clear' });
+    },
+
+    hud: function (text) {
+      this.state.hudText = String(text || '');
+      if (this.onHud) this.onHud(this.state.hudText);
+    },
+
+    countdown: function (seconds) {
+      this.state.countdownLeft = Math.max(0, Number(seconds) || 0);
+      this.state.countdownTotal = this.state.countdownLeft;
+      if (this.onCountdown) this.onCountdown(this.state.countdownLeft);
+    },
+
+    setFrozen: function (on) {
+      this.state.frozen = !!on;
+      if (this.onFrozen) this.onFrozen(this.state.frozen);
+    },
+
+    shake: function (amount) {
+      this.state.shakeAmount = Math.min(3, Math.abs(Number(amount) || 1));
+      this.state.shakeUntil = performance.now() + 450;
+    },
+
+    /* a small burst of sparks at a part */
+    spark: function (name) {
+      var r = this.parts[name];
+      var at = r ? r.pos : new THREE.Vector3(0, 1, 0);
+      var col = r && r.mat ? r.mat.color.getHex() : 0xf2c14e;
+      this.sparks = this.sparks || [];
+      for (var i = 0; i < 12; i++) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true }));
+        m.position.copy(at);
+        this.world.add(m);
+        this.sparks.push({
+          mesh: m, life: 0.75,
+          v: new THREE.Vector3((Math.random() - 0.5) * 5, Math.random() * 5 + 1.5, (Math.random() - 0.5) * 5)
+        });
+      }
+    },
+
+    /* distance from the player to a part, or a big number when the part is gone */
+    distanceTo: function (name) {
+      var r = this.parts[name];
+      if (!r) return 9999;
+      var p = this.player.pos;
+      var dx = p.x - r.pos.x, dy = (p.y + 0.9) - r.pos.y, dz = p.z - r.pos.z;
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    },
+
+    /* slide a part's opacity to a new value */
+    fadePart: function (name, to, secs) {
+      var r = this.parts[name];
+      if (!r || !r.mat) return;
+      r.mat.transparent = true;
+      this.fades = this.fades || [];
+      this.fades.push({ rec: r, from: r.mat.opacity === undefined ? 1 : r.mat.opacity,
+                        to: Math.max(0, Math.min(1, Number(to))), t: 0,
+                        dur: Math.max(0.05, Number(secs) || 0.5) });
+    },
+
+    /* replace the floating name above a part */
+    setPartLabel: function (name, text) {
+      var r = this.parts[name];
+      if (!r) return;
+      var old = null;
+      r.group.children.forEach(function (ch) { if (ch.isSprite) old = ch; });
+      if (old) { r.group.remove(old); if (old.material && old.material.map) old.material.map.dispose(); }
+      if (!text) return;
+      var spr = this._textSprite(String(text), '#ffffff');
+      spr.position.y = r.size[1] / 2 + 0.75;
+      r.group.add(spr);
+    },
+
+    teleportPart: function (name, pos) {
+      var r = this.parts[name];
+      if (!r) return;
+      r.pos.set(pos[0], pos[1], pos[2]);
+      r.baseY = pos[1];
+      r.group.position.copy(r.pos);
+    },
+
     /* ---------- events ---------- */
 
-    on: function (name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); },
+    on: function (name, fn) {
+      (this.listeners[name] = this.listeners[name] || []).push(fn);
+      if (name.indexOf('tick-near:') === 0) {
+        this._nearWatch = this._nearWatch || {};
+        this._nearWatch[name.slice(10)] = true;
+      }
+    },
     emit: function (name, payload) {
       var l = this.listeners[name] || [];
       for (var i = 0; i < l.length; i++) {
@@ -662,10 +1196,17 @@
       this.state.weapon = String(kind || '');
       if (this.onWeapon) this.onWeapon(this.state.weapon);
     },
-    setTeam: function (name, score) {
-      this.state.team = String(name || '').slice(0, 20);
-      this.state.teamScore = Number(score) || 0;
-      if (this.onTeam) this.onTeam(this.state.team, this.state.teamScore);
+    setTeam: function (name, score, op) {
+      var key = String(name || '').slice(0, 20);
+      this.teams = this.teams || {};
+      var next = Number(score) || 0;
+      if (op === '+') next = (Number(this.teams[key]) || 0) + (next || 1);
+      else if (op === '-') next = Math.max(0, (Number(this.teams[key]) || 0) - (next || 1));
+      this.teams[key] = next;
+      this.state.team = key;
+      this.state.teamScore = next;
+      if (this.onTeam) this.onTeam(key, next);
+      this.emit('teamchange', { team: key, score: next, teams: this.teams });
     },
     /* hitting something: a spawned character loses health and disappears at zero */
     hitPart: function (name, damage) {
@@ -673,6 +1214,7 @@
       if (!r) return;
       var d = Number(damage) || 1;
       r.health = (r.health === undefined ? 3 : r.health) - d;
+      if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), r.hp);
       if (this.onSay) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
       if (r.health <= 0) { this.removePart(name); this.emit('kill', { name: name }); }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
@@ -699,24 +1241,57 @@
     },
     coins: function (delta) { if (this.onCoins) this.onCoins(Number(delta) || 0); },
     setHealth: function (n) { this.state.health = Math.max(0, Number(n) || 0); if (this.onHealth) this.onHealth(this.state.health); },
-    damage: function (n) {
+    /* a shield part gives the player a few seconds where nothing can hurt him */
+    setShield: function (secs) {
+      var t = Number(secs) || 0;
+      this.state.shieldUntil = performance.now() + Math.max(0.2, t) * 1000;
+      this.state.shieldLeft = Math.max(0.2, t);
+      if (this.onSound) this.onSound('power');
+      this.emit('shield', { seconds: t });
+      if (this.player.mesh && this.player.mesh.material) {
+        this.player.mesh.material.emissive = new THREE.Color(0x4f46e5);
+        this.player.mesh.material.emissiveIntensity = 0.7;
+      }
+    },
+    shieldOn: function () { return !!(this.state.shieldUntil && performance.now() < this.state.shieldUntil); },
+    damage: function (n, from) {
+      if (this.shieldOn()) { if (this.onSound) this.onSound('bounce'); this.emit('block', {}); return; }
+      if (this.state.godUntil && performance.now() < this.state.godUntil) return;
       var base = (this.state.health === undefined ? 100 : this.state.health);
       this.setHealth(base - (Number(n) || 0));
-      if (this.state.health <= 0) this.lose();
+      this.state.godUntil = performance.now() + 700;   /* no instant repeated hits */
+      if (Number(n) >= 10) this.shake(0.7);            /* a small jolt so the hit is felt */
+      /* the hit throws the player away from what hit him (Roblox-ish knockback) */
+      if (from) {
+        var kx = this.player.pos.x - from.x, kz = this.player.pos.z - from.z;
+        var kl = Math.sqrt(kx * kx + kz * kz);
+        if (kl < 0.001) { kx = 0; kz = 1; kl = 1; }
+        var power = Number(from.power) || 7;
+        this.state.knock = { x: (kx / kl) * power, z: (kz / kl) * power, t: 0.3 };
+        if (this.player.grounded) this.player.vel.y = Math.max(this.player.vel.y, 3.2);
+      }
+      if (this.onSound) this.onSound('hit');
+      if (this.state.health <= 0) { this.emit('dies', {}); this.lose(); }
     },
     checkpoint: function () {
       this.state.checkpoint = [this.player.pos.x, this.player.pos.y, this.player.pos.z];
       if (this.onSay) this.onSay('نقطة حفظ');
     },
     respawn: function () {
-      var p = this.state.checkpoint || this.state.start || [0, 2, 0];
+      var sp = this.state.spawnPart ? this.parts[this.state.spawnPart] : null;
+      if (sp) this.state.checkpoint = [sp.pos.x, sp.pos.y + sp.size[1] * 0.5 + 1.2, sp.pos.z];
+      var p = this.state.checkpoint || this.state.startPos || [0, 2, 0];
       this.player.pos.set(p[0], p[1], p[2]);
       this.player.vel.set(0, 0, 0);
     },
     killPlayer: function () { this.respawn(); },
 
     _pushScore: function () { if (this.onScore) this.onScore(this.state.score, this.state.goal); },
-    setScore: function (n) { this.state.score = n; this._pushScore(); },
+    setScore: function (n) {
+      this.state.score = n;
+      this._pushScore();
+      this.emit('scorechange', n);   /* `when score is N` fires for every way the score moves */
+    },
 
     win: function () {
       if (this.state.won) return;
@@ -734,12 +1309,26 @@
 
     begin: function () {
       var self = this;
+      this.guiClear();
       this.state.running = true;
       this.state.won = false;
       this.state.lost = false;
       this.state.score = 0;
       this.state.boostFactor = 1;
       this.state.boostUntil = 0;
+      this.state.health = 100;
+      this.state.countdownLeft = 0;
+      this.state.frozen = false;
+      this.state.sitting = null;
+      this.state.paused = false;
+      this.state.jumpsUsed = 0;
+      if (!this.state.maxJumps) this.state.maxJumps = 1;
+      this.state.godUntil = 0;
+      this.state.hudText = '';
+      this._removed = {};
+      if (this.onHud) this.onHud('');
+      if (this.onCountdown) this.onCountdown(0);
+      if (this.onHealth) this.onHealth(100);
       if (!this.groundMesh) this.setGround(DEFAULTS.groundSize, DEFAULTS.groundColor);
       var sp = this.state.startPos || [0, 0, 0];
       this.player.pos.set(sp[0], sp[1], sp[2]);
@@ -781,7 +1370,7 @@
       var dt = Math.min(0.05, (t - this._last) / 1000 || 0.016);
       this._last = t;
       if (this.state.running) {
-        this._update(dt);
+        if (!this.state.paused) this._update(dt);
         this.stepRemotes(dt);
         this._renderOnce();
         this._loopId = requestAnimationFrame(function (tt) { self._frame(tt); });
@@ -802,6 +1391,195 @@
           if (this.onRound) this.onRound(0);
           this.emit('roundend', {});
         } else if (this.onRoundTick) this.onRoundTick(st.roundLeft);
+      }
+
+      if (st.countdownLeft > 0) {
+        st.countdownLeft = Math.max(0, st.countdownLeft - dt);
+        if (this.onCountdown) this.onCountdown(st.countdownLeft);
+        if (st.countdownLeft === 0) this.emit('timerend', {});
+      }
+
+      /* part behaviours: patrol / chase / orbit / bob */
+      var names = Object.keys(this.parts);
+      for (var pi = 0; pi < names.length; pi++) {
+        var br = this.parts[names[pi]];
+        if (!br.group.visible) continue;
+        if (br.patrol) {
+          var pt = br.patrol;
+          pt.t += dt / pt.dur;
+          if (pt.t >= 1) { pt.t = 0; pt.back = !pt.back; pt.from = br.pos.clone(); }
+          var a = pt.back ? pt.to : pt.from, b = pt.back ? pt.from : pt.to;
+          br.pos.lerpVectors(a, b, pt.t);
+          br.group.position.copy(br.pos);
+        }
+        if (br.chase) {
+          var dx = p.pos.x - br.pos.x, dz = p.pos.z - br.pos.z;
+          var len = Math.sqrt(dx * dx + dz * dz) || 1;
+          if (len > (br.stopAt || 0.9)) {
+            br.pos.x += (dx / len) * br.chase * dt;
+            br.pos.z += (dz / len) * br.chase * dt;
+            br.group.position.copy(br.pos);
+            br.group.rotation.y = Math.atan2(dx, dz);
+          }
+        }
+        if (br.orbit) {
+          br.orbit.a += br.orbit.speed * dt;
+          br.pos.x = br.orbit.center.x + Math.cos(br.orbit.a) * br.orbit.radius;
+          br.pos.z = br.orbit.center.z + Math.sin(br.orbit.a) * br.orbit.radius;
+          br.group.position.copy(br.pos);
+        }
+        if (br.bobAmount !== undefined) {
+          br.pos.y = br.baseY + Math.sin(this.animTime * 2) * br.bobAmount;
+          br.group.position.y = br.pos.y;
+        }
+        if (br.faller) {
+          br.fallVy = (br.fallVy || 0) - 18 * dt;
+          br.pos.y += br.fallVy * dt;
+          br.group.position.copy(br.pos);
+          if (br.pos.y < -18) { this.removePart(br.name, false); continue; }
+        }
+        if (br.weld) {
+          if (!br.weldOff) br.weldOff = new THREE.Vector3(br.pos.x - p.pos.x, br.pos.y - p.pos.y, br.pos.z - p.pos.z);
+          br.pos.set(p.pos.x + br.weldOff.x, p.pos.y + br.weldOff.y, p.pos.z + br.weldOff.z);
+          br.group.position.copy(br.pos);
+        }
+        if (br.shoot > 0 && !br.spawnedBy) {
+          br.shootAcc = (br.shootAcc || 0) + dt;
+          if (br.shootAcc >= br.shoot) { br.shootAcc = 0; this._shootAt(br); }
+        }
+        if (br.shotVel) {
+          br.shotLife = (br.shotLife || 0) + dt;
+          br.pos.x += br.shotVel.x * dt; br.pos.y += br.shotVel.y * dt; br.pos.z += br.shotVel.z * dt;
+          br.group.position.copy(br.pos);
+          var sdx = p.pos.x - br.pos.x, sdy = (p.pos.y + 0.9) - br.pos.y, sdz = p.pos.z - br.pos.z;
+          if (sdx * sdx + sdy * sdy + sdz * sdz < 2.4) {
+            this.damage(br.damage || 10, { x: br.pos.x, z: br.pos.z, power: br.knock || 7 });
+            this.removePart(br.name, false);
+            continue;
+          }
+          if (br.shotLife > 5 || br.pos.y < -12) { this.removePart(br.name, false); continue; }
+        }
+        if (br.lift) {
+          var held = !!(this.state.held && this.state.held[br.lift]);
+          var ldy = (held ? 1 : -1) * (br.liftSpeed || 4) * dt;
+          var homeY = br.spec && br.spec.pos ? br.spec.pos[1] : br.baseY;
+          var newY = br.pos.y + ldy;
+          var topY2 = homeY + 14;
+          if (newY > topY2) newY = topY2;
+          if (newY < homeY) newY = homeY;
+          var realDy = newY - br.pos.y;
+          br.pos.y = newY;
+          br.baseY = br.pos.y;
+          br.group.position.copy(br.pos);
+          if (realDy && p.grounded) {
+            var ltop = br.pos.y + br.size[1] * 0.5;
+            if (Math.abs(p.pos.y - ltop) < 1.4 &&
+                Math.abs(p.pos.x - br.pos.x) < br.size[0] * 0.5 + 0.5 &&
+                Math.abs(p.pos.z - br.pos.z) < br.size[2] * 0.5 + 0.5) {
+              p.pos.y += realDy;
+            }
+          }
+        }
+        if (br.path) {
+          /* glide from one waypoint to the next and carry whoever stands on it */
+          var tgt = br.path[br.pathI % br.path.length];
+          var gdx = tgt[0] - br.pos.x, gdy = tgt[1] - br.pos.y, gdz = tgt[2] - br.pos.z;
+          var gd = Math.sqrt(gdx * gdx + gdy * gdy + gdz * gdz);
+          var gstep = (br.pace || 4) * dt;
+          var mx = 0, my = 0, mz = 0;
+          if (gd <= gstep || gd < 0.0001) {
+            mx = gdx; my = gdy; mz = gdz;
+            br.pathI = (br.pathI + 1) % br.path.length;
+          } else {
+            mx = (gdx / gd) * gstep; my = (gdy / gd) * gstep; mz = (gdz / gd) * gstep;
+          }
+          br.pos.x += mx; br.pos.y += my; br.pos.z += mz;
+          br.baseY = br.pos.y;
+          br.group.position.copy(br.pos);
+          if (p.grounded) {
+            var topY = br.pos.y + br.size[1] * 0.5;
+            if (Math.abs(p.pos.y - topY) < 1.4 &&
+                Math.abs(p.pos.x - br.pos.x) < br.size[0] * 0.5 + 0.5 &&
+                Math.abs(p.pos.z - br.pos.z) < br.size[2] * 0.5 + 0.5) {
+              p.pos.x += mx; p.pos.y += my; p.pos.z += mz;
+            }
+          }
+        }
+        if (br.follow) {
+          var fdx = br.pos.x - p.pos.x, fdz = br.pos.z - p.pos.z;
+          var fd = Math.sqrt(fdx * fdx + fdz * fdz) || 1;
+          if (fd > br.follow) {
+            var fstep = Math.min(fd - br.follow, 7 * dt);
+            br.pos.x -= (fdx / fd) * fstep;
+            br.pos.z -= (fdz / fd) * fstep;
+            br.group.position.copy(br.pos);
+            br.group.rotation.y = Math.atan2(-fdx, -fdz);
+          }
+        }
+        if (br.spawner > 0) {
+          br.spawnAcc = (br.spawnAcc || 0) + dt;
+          if (br.spawnAcc >= br.spawner) {
+            br.spawnAcc = 0;
+            this._spawnClone(br);
+          }
+        }
+      }
+
+      /* a part with `talk "..."` shows a speech bubble when the player walks up */
+      var tk = Object.keys(this.parts);
+      for (var ti = 0; ti < tk.length; ti++) {
+        var tr2 = this.parts[tk[ti]];
+        if (!tr2 || !tr2.talkBubble) continue;
+        var tdx = p.pos.x - tr2.pos.x, tdz = p.pos.z - tr2.pos.z;
+        var td = Math.sqrt(tdx * tdx + tdz * tdz);
+        if (td < 3.6) {
+          if (!tr2.talkShown) {
+            tr2.talkShown = true;
+            tr2.talkBubble.visible = true;
+            tr2.talkUntil = this.animTime + 3.2;
+          } else if (tr2.talkUntil && this.animTime > tr2.talkUntil) {
+            tr2.talkBubble.visible = false;
+          }
+        } else if (td > 4.4) {
+          tr2.talkShown = false;
+          if (tr2.talkBubble) tr2.talkBubble.visible = false;
+        }
+      }
+
+      /* `when player near "x" within N` handlers */
+      if (this._nearWatch) {
+        var pn = Object.keys(this._nearWatch);
+        for (var ni = 0; ni < pn.length; ni++) {
+          var nr = this.parts[pn[ni]];
+          if (!nr) continue;
+          var ddx = p.pos.x - nr.pos.x, ddy = (p.pos.y + 0.9) - nr.pos.y, ddz = p.pos.z - nr.pos.z;
+          this.emit('tick-near:' + pn[ni], Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz));
+        }
+      }
+
+      /* opacity tweens */
+      if (this.fades && this.fades.length) {
+        for (var fi = this.fades.length - 1; fi >= 0; fi--) {
+          var fd = this.fades[fi];
+          fd.t += dt;
+          var kf = Math.min(1, fd.t / fd.dur);
+          fd.rec.mat.opacity = fd.from + (fd.to - fd.from) * kf;
+          if (kf >= 1) this.fades.splice(fi, 1);
+        }
+      }
+
+      /* sparks fade out */
+      if (this.sparks && this.sparks.length) {
+        for (var si = this.sparks.length - 1; si >= 0; si--) {
+          var sp = this.sparks[si];
+          sp.life -= dt;
+          sp.v.y -= 9 * dt;
+          sp.mesh.position.x += sp.v.x * dt;
+          sp.mesh.position.y += sp.v.y * dt;
+          sp.mesh.position.z += sp.v.z * dt;
+          sp.mesh.material.opacity = Math.max(0, sp.life / 0.75);
+          if (sp.life <= 0) { this.world.remove(sp.mesh); this.sparks.splice(si, 1); }
+        }
       }
 
       if (this.tweens && this.tweens.length) {
@@ -834,7 +1612,7 @@
       var moving = false;
       if (!st.won && !st.lost) {
         var mv = new THREE.Vector3();
-        var k = this.keys;
+        var k = st.frozen ? {} : this.keys;
         if (k['w'] || k['arrowup']) mv.z -= 1;
         if (k['s'] || k['arrowdown']) mv.z += 1;
         // standard: A = left, D = right (arrow keys too). One setting flips it if it feels wrong.
@@ -844,10 +1622,20 @@
         if (goLeft) mv.x -= 1;
         if (goRight) mv.x += 1;
         /* phone joystick: already screen-relative (push right = move right), so swapAD does not apply */
-        if (this.touchMove) { mv.x += this.touchMove.x; mv.z += this.touchMove.z; }
+        if (this.touchMove && !st.frozen) { mv.x += this.touchMove.x; mv.z += this.touchMove.z; }
         if (k['q']) this.yaw += dt * 1.6;
         if (k['e']) this.yaw -= dt * 1.6;
 
+        if (this.state.sitting) {
+          var seatRec = this.parts[this.state.sitting];
+          if (seatRec) {
+            p.pos.x = seatRec.pos.x;
+            p.pos.z = seatRec.pos.z;
+            p.pos.y = seatRec.pos.y + seatRec.size[1] * 0.5 + 0.1;
+            p.vel.set(0, 0, 0);
+            mv.set(0, 0, 0);
+          } else { this.state.sitting = null; }
+        }
         if (mv.lengthSq() > 0) {
           /* keyboard diagonals normalise; a gentle joystick push stays gentle */
           if (mv.lengthSq() > 1) mv.normalize();
@@ -868,11 +1656,26 @@
         p.pos.x += p.vel.x * dt;
         p.pos.y += p.vel.y * dt;
         p.pos.z += p.vel.z * dt;
+        if (st.knock && st.knock.t > 0) {
+          st.knock.t -= dt;
+          p.pos.x += st.knock.x * dt;
+          p.pos.z += st.knock.z * dt;
+          st.knock.x *= 0.88;
+          st.knock.z *= 0.88;
+        }
 
         p.grounded = false;
         if (p.pos.y <= 0) { p.pos.y = 0; if (p.vel.y < 0) p.vel.y = 0; p.grounded = true; }
+        if (p.grounded) st.jumpsUsed = 0;
 
-        for (var j = 0; j < this.solids.length; j++) this._resolve(p, this.solids[j]);
+        for (var rj = 0; rj < this.solids.length; rj++) {
+          var ramp = this.solids[rj];
+          if (ramp.type === 'ramp') this._walkRamp(p, ramp);
+        }
+        for (var j = 0; j < this.solids.length; j++) {
+          if (this.solids[j].type === 'ramp') continue;
+          this._resolve(p, this.solids[j]);
+        }
 
         if (p.pos.y < -30) { this.emit('fall', {}); p.pos.set(0, 2, 0); p.vel.set(0, 0, 0); }
 
@@ -911,6 +1714,39 @@
       }
     },
 
+    /* walking up a ramp: the floor follows the slope instead of blocking like a wall */
+    _walkRamp: function (p, part) {
+      var w = part.size[0], h = part.size[1], d = part.size[2];
+      /* work in the ramp's own space, so `rotate 90` makes it rise the other way */
+      var ang = part.group.rotation.y || 0;
+      var dx = p.pos.x - part.pos.x, dz = p.pos.z - part.pos.z;
+      var ca = Math.cos(-ang), sa = Math.sin(-ang);
+      var lx = dx * ca - dz * sa;
+      var lz = dx * sa + dz * ca;
+      if (Math.abs(lx) > w / 2 + p.radius) return;
+      if (Math.abs(lz) > d / 2 + p.radius) return;
+      var t = Math.max(0, Math.min(1, (lx + w / 2) / w));
+      var floorY = part.pos.y - h / 2 + t * h;
+      if (p.pos.y <= floorY + 0.25 && p.pos.y > floorY - 1.6) {
+        p.pos.y = floorY;
+        if (p.vel.y < 0) p.vel.y = 0;
+        p.grounded = true;
+      } else if (p.pos.y <= floorY - 1.6) {
+        /* too low to step onto it: the ramp is a wall from the side, not a ghost */
+        this._resolve(p, part);
+      }
+    },
+
+    /* a door slides up when open and back down when closed */
+    setDoor: function (name, open, secs) {
+      var r = this.parts[name];
+      if (!r) return;
+      if (!r.closedPos) r.closedPos = r.pos.clone();
+      var y = open ? r.closedPos.y + r.size[1] * 1.05 : r.closedPos.y;
+      if (this.onSound) this.onSound('door');
+      this.tweenPart(name, [r.closedPos.x, y, r.closedPos.z], secs || 0.6);
+    },
+
     _resolve: function (p, part) {
       var r = p.radius, h = p.height;
       var hs = [part.size[0] / 2, part.size[1] / 2, part.size[2] / 2];
@@ -923,12 +1759,32 @@
       var bminz = cz - hs[2], bmaxz = cz + hs[2];
       if (pmaxx <= bminx || pminx >= bmaxx || pmaxy <= bminy || pminy >= bmaxy || pmaxz <= bminz || pminz >= bmaxz) return;
 
+      if (part.damage) {
+        var now = performance.now();
+        if (!part._hurtAt || now - part._hurtAt > 700) {
+          part._hurtAt = now;
+          this.damage(part.damage, { x: part.pos.x, z: part.pos.z, power: part.knock });
+        }
+      }
       var ox = Math.min(pmaxx - bminx, bmaxx - pminx);
       var oy = Math.min(pmaxy - bminy, bmaxy - pminy);
       var oz = Math.min(pmaxz - bminz, bmaxz - pminz);
 
       if (oy <= ox && oy <= oz) {
-        if (p.pos.y + h / 2 > cy) { p.pos.y = bmaxy; if (p.vel.y < 0) p.vel.y = 0; p.grounded = true; }
+        if (p.pos.y + h / 2 > cy) {
+          p.pos.y = bmaxy;
+          if (p.vel.y < 0) p.vel.y = 0;
+          p.grounded = true;
+          if (part.speedSet) this.setSpeed(part.speedSet);
+          if (part.gravitySet) this.setGravity(part.gravitySet);
+          /* a solid part can also be a jump pad or a conveyor */
+          if (part.pad) { p.vel.y = Math.max(p.vel.y, part.pad); p.grounded = false; }
+          if (part.belt) {
+            var bang = part.group.rotation.y || 0;
+            p.pos.x += Math.cos(bang) * part.belt * 0.02;
+            p.pos.z -= Math.sin(bang) * part.belt * 0.02;
+          }
+        }
         else { p.pos.y = bminy - h; if (p.vel.y > 0) p.vel.y = 0; }
       } else if (ox <= oz) {
         p.pos.x += (p.pos.x < cx ? -ox : ox);
@@ -939,6 +1795,13 @@
       }
     },
 
+    watchTouch: function (name) {
+      var r = this.parts[name];
+      if (!r) return false;
+      if (this.triggers.indexOf(r) < 0) this.triggers.push(r);
+      return true;
+    },
+
     _checkTouches: function () {
       var p = this.player, c = new THREE.Vector3(p.pos.x, p.pos.y + p.height * 0.5, p.pos.z);
       for (var i = 0; i < this.triggers.length; i++) {
@@ -946,14 +1809,81 @@
         if (!tr.group.visible) continue;
         var rad = Math.max(tr.size[0], tr.size[2]) * 0.5 + p.radius;
         var near = c.distanceTo(new THREE.Vector3(tr.pos.x, tr.pos.y, tr.pos.z)) < rad + 0.35;
-        if (near && !tr.inside) { tr.inside = true; this.emit('touch:' + tr.name, { name: tr.name }); }
-        else if (!near && tr.inside) { tr.inside = false; }
+        if (near && !tr.inside) {
+          tr.inside = true;
+          this.emit('touch:' + tr.name, { name: tr.name });
+          this.emit('enter:' + tr.name, { name: tr.name });
+          this.emit('touchany', { name: tr.name, type: tr.type });
+          this._partEffect(tr);
+        } else if (!near && tr.inside) {
+          tr.inside = false;
+          this.emit('leave:' + tr.name, { name: tr.name });
+        }
+      }
+    },
+
+    /* what a part does to the player just by being touched */
+    _partEffect: function (rec) {
+      if (!rec) return;
+      if (rec.sound && this.onSound) this.onSound(rec.sound);
+      if (rec.portal) {
+        var dest = this.parts[rec.portal];
+        if (dest) {
+          this.player.pos.set(dest.pos.x, dest.pos.y + dest.size[1] * 0.5 + 1.2, dest.pos.z);
+          this.player.vel.set(0, 0, 0);
+          if (this.onSound) this.onSound('power');
+          this.emit('portal', { name: rec.name, to: rec.portal });
+        }
+      }
+      if (rec.shield) this.setShield(rec.shield);
+      if (rec.checkpoint) {
+        this.state.spawnPart = rec.name;
+        this.state.checkpoint = [rec.pos.x, rec.pos.y + rec.size[1] * 0.5 + 1.2, rec.pos.z];
+        if (this.onSound) this.onSound('power');
+        if (this.flashPart) this.flashPart(rec.name);
+        this.emit('checkpoint', { name: rec.name });
+        if (this.onSay) this.onSay('نقطة حفظ');
+      }
+      if (rec.seat) {
+        this.state.sitting = rec.name;
+        if (this.onSay) this.onSay('قعدت — دوس نط تقوم');
+        this.emit('seat', { name: rec.name });
+      }
+      if (rec.damage) this.damage(rec.damage, { x: rec.pos.x, z: rec.pos.z, power: rec.knock });
+      if (rec.heal) {
+        var h = (this.state.health === undefined ? 100 : this.state.health);
+        this.setHealth(Math.min(100, h + rec.heal));
+        if (this.onSound) this.onSound('power');
+      }
+      if (rec.pad) {
+        this.player.vel.y = Math.max(this.player.vel.y, rec.pad);
+        this.player.grounded = false;
+        if (this.onSound) this.onSound('jump');
+      }
+      if (rec.speedSet) this.setSpeed(rec.speedSet);
+      if (rec.gravitySet) this.setGravity(rec.gravitySet);
+      if (rec.belt) {
+        /* push along the part's own x axis */
+        var ang = rec.group.rotation.y || 0;
+        this.player.pos.x += Math.cos(ang) * rec.belt * 0.035;
+        this.player.pos.z -= Math.sin(ang) * rec.belt * 0.035;
+      }
+      if (rec.value !== null && rec.value !== undefined) {
+        this.setScore(this.state.score + rec.value);
+        if (this.onSound) this.onSound('coin');
+        this.spark(rec.name);
+        this.removePart(rec.name);
       }
     },
 
     _updateCamera: function (dt) {
       var p = this.player.pos, mode = this.state.cameraMode;
-      if (mode === 'top') {
+      if (mode === 'first') {
+        var fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+        this.camera.position.set(p.x + fx * 0.25, p.y + 1.62, p.z + fz * 0.25);
+        this.camera.lookAt(p.x + fx * 12, p.y + 1.62, p.z + fz * 12);
+        if (this.player.mesh) this.player.mesh.visible = false;
+      } else if (mode === 'top') {
         this.camera.position.lerp(new THREE.Vector3(p.x, p.y + 22, p.z + 6), 0.12);
         this.camera.lookAt(p.x, p.y, p.z);
       } else if (mode === 'fixed') {
@@ -962,13 +1892,20 @@
         this.camera.position.set(cp[0], cp[1], cp[2]);
         this.camera.lookAt(cl[0], cl[1], cl[2]);
       } else {
-        var dist = 9.5, height = 5.2;
+        var dist = mode === 'close' ? 5.6 : mode === 'far' ? 15 : 9.5;
+        var height = mode === 'close' ? 3.2 : mode === 'far' ? 8 : 5.2;
         var target = new THREE.Vector3(
           p.x + Math.sin(this.yaw) * dist,
           p.y + height,
           p.z + Math.cos(this.yaw) * dist
         );
+        if (this.player.mesh) this.player.mesh.visible = this.state.playerVisible !== false;
         this.camera.position.lerp(target, 1 - Math.pow(0.0015, dt));
+        if (this.state.shakeUntil && performance.now() < this.state.shakeUntil) {
+          var amp = this.state.shakeAmount || 1;
+          this.camera.position.x += (Math.random() - 0.5) * amp * 0.6;
+          this.camera.position.y += (Math.random() - 0.5) * amp * 0.6;
+        }
         this.camera.lookAt(p.x, p.y + 1.4, p.z);
       }
     },

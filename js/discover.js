@@ -12,7 +12,10 @@
     'ex-parkour': 'thumbs/parkour.png',
     'ex-clicker': 'thumbs/clicker.png',
     'ex-maze': 'thumbs/maze.png',
-    'ex-blank': 'thumbs/blank.png'
+    'ex-blank': 'thumbs/blank.png',
+    'ex-course': 'thumbs/parkour.png',
+    'ex-guard': 'thumbs/fight.png',
+    'ex-door': 'thumbs/maze.png'
   };
   var THUMB_BY_TAG = {
     'جمع': 'thumbs/coins.png', 'باركور': 'thumbs/parkour.png',
@@ -20,7 +23,8 @@
     'من الصفر': 'thumbs/blank.png', 'قتال': 'thumbs/fight.png', 'تصليح': 'thumbs/repair.png'
   };
   var TAGS = {
-    'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر'
+    'ex-coins': 'جمع', 'ex-parkour': 'باركور', 'ex-clicker': 'دوس', 'ex-maze': 'متاهة', 'ex-blank': 'من الصفر',
+    'ex-course': 'باركور', 'ex-guard': 'قتال', 'ex-door': 'ألغاز'
   };
   var CREATOR_SELF = 'Lazem-blox';
 
@@ -90,7 +94,7 @@
   function myGames() {
     var list = [];
     try { list = JSON.parse(localStorage.getItem('lz.games') || '[]'); } catch (e) { list = []; }
-    return list.map(function (g) {
+    var local = list.map(function (g) {
       return {
         key: 'mine:' + g.id,
         kind: 'mine',
@@ -106,6 +110,10 @@
         saved: g.saved || 0
       };
     });
+    /* my published games live here too, so duplicates can be deleted from one place */
+    var me = (LZ.Store && LZ.Store.myUid) ? LZ.Store.myUid() : null;
+    var minePublished = me ? publishedGames().filter(function (g) { return g.owner === me; }) : [];
+    return minePublished.concat(local);
   }
 
   function publishedGames() {
@@ -196,6 +204,15 @@
     play.title = 'العب';
     play.onclick = function (ev) { ev.stopPropagation(); openGame(g, true); };
     thumb.appendChild(play);
+
+    /* only my own things get a delete button */
+    if (g.kind === 'mine' || (g.kind === 'published' && g.owner && g.owner === ((LZ.Store && LZ.Store.myUid) ? LZ.Store.myUid() : null))) {
+      var del = el('button', 'rb-del', '🗑');
+      del.title = 'امسح اللعبة';
+      del.setAttribute('aria-label', 'امسح اللعبة');
+      del.onclick = function (ev) { ev.stopPropagation(); confirmDelete(g); };
+      thumb.appendChild(del);
+    }
     d.appendChild(thumb);
 
     var body = el('div', 'rb-body');
@@ -208,6 +225,56 @@
 
     d.onclick = function () { openGamePage(g); };
     return d;
+  }
+
+  function isMine(g) {
+    var me = (LZ.Store && LZ.Store.myUid) ? LZ.Store.myUid() : null;
+    return !!(g && g.kind === 'published' && me && g.owner === me);
+  }
+
+  /* ---------------- deleting ---------------- */
+
+  /* deleting is permanent, so it always asks first, in Arabic, with the game's own name */
+  function confirmDelete(g) {
+    if (LZApp && LZApp.openModal) {
+      LZApp.openModal('امسح "' + g.title + '"',
+        '<p class="pub-hint">اللعبة هتتشال خالص ومش هترجع. متأكد؟</p>' +
+        '<div class="pub-actions"><button class="btn primary" id="delYes">امسح خلاص</button>' +
+        '<button class="btn ghost" id="delNo">لا، سيبها</button></div>', 'إلغاء');
+      var yes = document.getElementById('delYes');
+      var no = document.getElementById('delNo');
+      /* the dialog already has its own two answers, so the generic close button is hidden here */
+      var closeBtn = document.getElementById('modalClose');
+      if (closeBtn) closeBtn.style.display = 'none';
+      function restoreClose() { if (closeBtn) closeBtn.style.display = ''; }
+      if (no) no.onclick = function () { restoreClose(); LZApp.closeModal(); };
+      if (yes) yes.onclick = function () {
+        restoreClose();
+        LZApp.closeModal();
+        doDelete(g);
+      };
+      return;
+    }
+    if (window.confirm('امسح "' + g.title + '" خلاص؟')) doDelete(g);
+  }
+
+  function doDelete(g) {
+    if (g.kind === 'mine') {
+      if (LZApp && LZApp.removeMine) LZApp.removeMine(g.id);
+      else {
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem('lz.games') || '[]'); } catch (e) { list = []; }
+        localStorage.setItem('lz.games', JSON.stringify(list.filter(function (x) { return x.id !== g.id; })));
+        renderMine(); renderGrid();
+      }
+      return;
+    }
+    if (g.kind === 'published') {
+      if (LZApp && LZApp.removePublished) {
+        LZApp.removePublished(g.id, function () { renderMine(); renderGrid(); });
+      }
+      return;
+    }
   }
 
   /* ---------------- opening a game ---------------- */
@@ -236,6 +303,16 @@
     if (autoplay === false) {
       if (g.kind === 'example' && LZApp && LZApp.openExample) { LZApp.openExample(g.example, false); return; }
       if (g.kind === 'mine' && LZApp && LZApp.openMine) { LZApp.openMine(g.id, false); return; }
+      /* my own published game opens in the editor, the way Roblox lets you edit your own place */
+      if (g.kind === 'published' && isMine(g) && LZ.Store && LZApp && LZApp.openCode) {
+        LZ.Store.get(g.id, function (err, doc) {
+          if (err) { if (LZApp.toast) LZApp.toast('مش قادر أفتح اللعبة', 2500); return; }
+          var code = '';
+          try { code = LZ.Store.codeOf(doc); } catch (e) { if (LZApp.toast) LZApp.toast('اللعبة تالفة', 2500); return; }
+          LZApp.openCode(g.title, code);
+        });
+        return;
+      }
     }
     if (LZ.Lobbies && LZ.Lobbies.pick) {
       LZ.Lobbies.pick(g.title, function (lobby) { playInLobby(g, lobby.name); });
@@ -467,6 +544,35 @@
     } else {
       var e2 = document.getElementById('gpEdit');
       if (e2) e2.style.display = 'none';
+    }
+
+    /* the owner can delete the game from its own page too */
+    var gdel = document.getElementById('gpDel');
+    var meUid = (LZ.Store && LZ.Store.myUid) ? LZ.Store.myUid() : null;
+    /* my own published game also gets the edit button */
+    if (g.kind === 'published' && meUid && g.owner === meUid) {
+      var ownEdit = document.getElementById('gpEdit');
+      if (!ownEdit) {
+        ownEdit = el('button', 'gp-vote', '✎ شوف الكود');
+        ownEdit.id = 'gpEdit';
+        play.parentNode.insertBefore(ownEdit, play.nextSibling);
+      }
+      ownEdit.style.display = '';
+      ownEdit.onclick = function () { openGame(g, false); };
+    }
+    var canDelete = g.kind === 'mine' || (g.kind === 'published' && g.owner && meUid && g.owner === meUid);
+    if (canDelete) {
+      if (!gdel) {
+        gdel = el('button', 'gp-vote gp-del', '🗑 امسح اللعبة');
+        gdel.id = 'gpDel';
+        play.parentNode.insertBefore(gdel, play.nextSibling);
+      }
+      gdel.style.display = '';
+      gdel.onclick = function () {
+        confirmDelete(g);
+      };
+    } else if (gdel) {
+      gdel.style.display = 'none';
     }
 
     renderLobbies(g);

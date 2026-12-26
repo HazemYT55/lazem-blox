@@ -129,3 +129,624 @@ end
 ```
 
 نفس اللعبة بالعربي في `ai/solutions/t4.sahl`.
+
+---
+
+# إضافات v15 — الأجزاء بقى ليها خصائص وسلوك
+
+الجزء مش بس مكعب بيتحرك: بقى ليه خصائص بتتكتب في نفس سطر `part`، وسلوك بيتكتب كأمر لوحده.
+
+## خصائص الجزء (في آخر سطر part)
+
+```
+part box "b1" at 0 1 0 opacity 0.4           -- شفاف
+part box "b2" at 4 1 0 nocollide            -- اللاعب يعدّي منه
+part box "b3" at 0 1 -4 light               -- بينوّر حواليه
+part platform "p1" at 0 1 0 label "البداية" -- اسم بيتكتب فوق الجزء
+part box "خطر" at 4 1 0 damage 25           -- ياخد من الصحة
+part ball "شفا" at -4 1 0 heal 20           -- يرجّع الصحة
+part platform "نطة" at 0 0 6 pad 18         -- منطاط يطيّرك
+part platform "سير" at 0 0 -6 belt 6        -- سير بيزقّك
+part coin "c9" at 2 1 2 value 5             -- عملة بتتحسب لوحدها
+part coin "c8" at 2 1 2 value 1 respawn 4   -- وبترجع بعد 4 ثواني
+part box "عدو" at 8 1 0 hp 3 damage 10      -- ليه نقاط حياة (hit)
+part platform "p2" at 0 1 0 rotate 45       -- زاوية ثابتة
+```
+
+## سلوك الجزء (أمر لوحده)
+
+```
+patrol "p1" to 6 1 0 in 2 seconds   -- يمشي للمكان ده ويرجع (دورية)
+chase "enemy" speed 4               -- يجري ورا اللاعب
+orbit "b1" radius 4 speed 2         -- يلف في دايرة
+bob "c1" amount 0.6                 -- يطفو فوق وتحت
+spin "c1" speed 3                   -- لفة مستمرة
+tween "p1" to 0 6 0 in 1 seconds    -- حركة لمكان مرة واحدة
+rotate "p1" 45                      -- زاوية ثابتة
+revive "c1"                         -- يرجّع جزء اتشال
+spark "c1"                          -- شرر حوالين الجزء
+shake 1                             -- رجّة في الكاميرا
+freeze / unfreeze                   -- تجميد اللاعب وفكّه
+```
+
+## الشاشة والصحة
+
+```
+hud "اجمع 10"        -- سطر ثابت فوق الشاشة
+hud clear            -- يمسحه
+countdown 30         -- عدّاد تنازلي
+health 100           -- الصحة
+damage 20            -- ينقص الصحة
+```
+
+## أحداث جديدة
+
+```
+when player near "c1" within 4 do ... end    -- لما يقرّب من الجزء
+when player dies do ... end                  -- لما صحته تخلص
+when player joins do ... end                 -- لما حد يدخل (أونلاين)
+when timer ends do ... end                   -- لما العدّاد يخلص
+```
+
+## متغيرات وإعدادات بتتغيّر في اللعب
+
+```
+let x = 0
+set x = x + 1
+if x is 3 then ... end
+
+set speed 12      -- سرعة اللاعب
+set jump 14       -- قوة النطة
+set gravity 5     -- جذب القمر
+```
+
+`time` في أي حساب بيرجّع ثواني العدّاد الباقية.
+
+## أنواع جديدة: منحدر واسطوانة (v15.2)
+
+```
+part ramp "طلع" at 0 1.5 -6 size 6 3 6      -- منحدر، اللاعب يمشي عليه ويطلع
+part cylinder "برميل" at -6 1 2 size 1.4 2 1.4
+```
+
+المنحدر بيمشي عليه اللاعب فعلاً (المحرك بيحسب ارتفاع السطح)، والاسطوانة صلبة زي الصندوق.
+
+## الأبواب
+
+```
+open "باب" in 1 seconds     -- الباب يرتفع ويفتح
+close "باب" in 1 seconds    -- يرجع يقفل
+```
+
+## الدوس باللمس
+
+`when player clicks do` و`when player clicks "اسم" do` بيشتغلوا على الموبايل كمان: أي دوسة قصيرة على الشاشة
+(من غير سحب) بتتحسب كليك، ولو الدوسة على جزء معيّن بيطلع اسمه.
+
+## الواجهة على الشاشة (v15.15)
+
+كل مكان بالأرقام من 0 لـ 100 (نسبة من الشاشة)، فالواجهة تشتغل على الموبايل والكمبيوتر.
+
+```
+gui panel "لوحة" at 4 4 size 92 14 color #0b1220 round 14   -- خلفية بزوايا مدورة
+gui text "عنوان" "لعبة جمع العملات" at 8 6 font 18 color #ffffff
+gui bar "صحة" at 8 14 size 60 4 color #2fa84f value 100 max 100
+gui button "زر" "ابدأ" at 8 76 size 40 9 color #4f46e5
+
+when player taps "زر" do
+  gui set "صحة" value 40
+  gui set "عنوان" text "نقصت صحتك"
+  gui hide "زر"
+end
+
+## قوائم ونوافذ وأيقونات (v15.16)
+
+```
+gui menu "قائمة" "اختار" at 10 30 size 46 40 items "ابدأ" "مساعدة" "خروج"
+gui dialog "تأكيد" "تحب تبدأ من جديد؟" yes "أيوه" no "لأ" at 8 40 size 84 26
+gui image "عملة" coin at 84 4 size 10 8
+gui board "مت" at 60 20 size 34 30
+gui list "متجر" "اختار" at 8 16 size 52 40 items "سيف 10" "درع 20"
+gui input "اسمك" "اكتب اسمك" at 8 62 size 52 8
+gui slider "السرعة" at 8 70 size 52 6 max 30 value 14   -- شريط سحب، رقمه في متغير slider
+gui bar "صحة" at 8 84 size 62 4 color #e2504a auto health   -- الشريط بيتحرك لوحده مع صحة اللاعب
+gui bar "وقت" at 8 88 size 62 4 color #4f46e5 auto timer    -- وبينقص لوحده مع الوقت
+gui bar "تقدم" at 8 92 size 62 4 color #2fa84f auto score max 10  -- ويمتلي مع النقاط
+
+when player taps "السرعة" do
+  speed slider            -- السرعة بتتغير وانت بتسحب
+end
+
+when player taps "متجر" do    -- اللي اتلمس في القايمة في متغير tapped
+  score + 1
+end
+
+gui pad "اسهم" at 6 70 size 30 22        -- أسهم تحرّك اللاعب (بتشيل الجويستيك الجاهز)
+gui jump "نطة" "نط" at 74 74 size 22 16  -- زرار نطة على الشاشة
+gui team "فريقي" at 8 20 size 40 6      -- الفريق ونقاطه (مع team "الحمر" 0)
+gui best "أفضل" at 60 14 size 34 6      -- أفضل نتيجة محفوظة للعبة
+gui counter "نقاط" at 62 5 size 32 6      -- عداد نقاط بيتحدّث لوحده
+gui timer "وقت" at 8 14 size 22 6         -- عداد وقت بينزل مع countdown
+
+gui open "قائمة"       -- تفتح
+gui close "قائمة"      -- تقفل
+gui show "تأكيد"       -- تظهر النافذة
+gui set "مت" row "علي" 10   -- تحط نتيجة في المتصدرين
+gui set "مت" row "أنت" score -- نتيجتك من النقاط على طول
+
+when player taps "مساعدة" do   -- عنصر جوه القائمة
+  gui show "تأكيد"
+  gui close "قائمة"
+end
+```
+
+الأيقونات الجاهزة: coin / heart / star / key / sword / clock / trophy / skull / bolt / flag / gift / fire / crown / gem / shield / rocket / ball / car
+
+gui set "عنوان" text "كلام جديد"   -- تغيير النص
+gui set "رقم" text score            -- النص من متغير (نقاط / وقت / typed)
+gui set "صحة" value 40              -- تغيير الشريط
+gui set "أيقونة" icon star          -- تغيير الأيقونة
+gui set "لوحة" color #e2504a        -- تغيير اللون
+gui set "عنوان" font 22             -- حجم الخط
+gui set "زر" x 20 / y 60            -- تحريك العنصر
+gui set "زر" w 40 / h 10            -- حجم العنصر
+
+gui pop "زر"          -- العنصر ينبض
+gui shake "لوحة"       -- يتهز (لما تاخد ضرر مثلاً)
+gui slide "قائمة"      -- يدخل بحركة
+
+gui show "لوحة"      -- تظهر عنصر
+-- النص والأيقونة بيتلمسوا على طول، وأي عنصر تاني تحطّ بعده `tap` يبقى بيتلمس
+-- مثال: gui text "عنوان" "دوس عليّ" at 10 10 tap   ثم   when player taps "عنوان" do ... end
+gui hide "لوحة"      -- تخفيه
+```
+
+## بورتال (v15.36)
+
+```
+part box "بورتال" at 0 1 -6 size 3 3 0.5 color #4f46e5 neon portal "مكان2" label "ادخل"
+part box "مكان2" at 0 1 -24 size 4 1 4 color #2fa84f
+```
+
+أي جزء فيه `portal "اسم جزء تاني"` بينقلك لمكان الجزء التاني لما تدخله.
+
+## أزرار ووميض (v15.34)
+
+```
+part box "زرار" at 4 0.5 0 size 2 1 2 color #e2504a button label "دوس"
+
+when player clicks "زرار" do
+  flash "عدو"
+  hit "عدو" 1
+end
+```
+
+`button` بيخلّي الجزء ينزل لتحت شوية لما اللاعب يدوس عليه، و`flash "name"` بيعمل وميض أبيض سريع على أي جزء.
+
+## كرسي تقعد عليه (v15.33)
+
+```
+part box "كرسي" at 0 0.5 -5 size 2 1 2 color #8b5a2b seat
+```
+
+أي جزء فيه `seat` اللاعب بيقعد عليه لما يقرب، وأي حركة أو زرار نط بيقوّمه.
+
+## شخصية بتتكلم (v15.31)
+
+```
+part box "رجل" at 0 1 -6 size 1 2 1 color #f2c14e talk "أهلاً بيك! خد العملات اللي ورايا"
+```
+
+أي جزء ليه `talk` بيطلع فوقه بالونة كلام لما اللاعب يقرب منه، وبتختفي بعد شوية وبترجع لما يقرّب تاني.
+
+## شريط حياة فوق العدو (v15.29)
+
+```
+part box "عدو" at 0 1 -8 size 2 2 2 color #e2504a hp 4
+
+when player taps "زر" do
+  hit "عدو" 1
+end
+```
+
+أي جزء ليه `hp` بيطلع فوقه شريط حياة صغير بيتحرك معاه، وبينقص لما حد يضربه، وبيبقى أحمر لما يقرب يخلص.
+
+## مناطق وأصوات (v15.14)
+
+```
+part box "زون" at 0 1 -6 size 8 4 8 zone      -- منطقة شفافة، مش صلبة
+part coin "c1" at 2 1 3 sound "coin"          -- صوت بيتشغّل لما تلمسه
+
+when player enters "زون" do                   -- لما اللاعب يدخل المنطقة
+  hud "دخلت"
+end
+
+when player leaves "زون" do                   -- لما يطلع منها
+  hud "خرجت"
+end
+```
+
+## شكل اللاعب (v15.11)
+
+```
+look shirt #e2504a     -- لون القميص
+look pants #24304a     -- لون البنطلون
+look skin #e8c39e      -- لون البشرة
+look hair short        -- short / spiky / long / none
+look hat crown         -- cap / beanie / crown / none
+```
+
+## كاميرا أول شخص (v15.12)
+
+```
+camera first           -- تشوف بعين اللاعب (بيختفي جسمه)
+```
+
+## نقشات على الأجزاء (v15.13)
+
+```
+part box "b1" at 0 1 0 color #3b6be2 pattern stripes
+part box "b2" at 2 1 0 color #2fa84f pattern checker white
+part box "b3" at 4 1 0 color #f2c14e pattern dots #e2504a
+```
+
+اللون الأساسي بيتكتب قبل `pattern`، واللون التاني (اختياري) بعدها.
+
+## مناطق بتغيّر اللاعب (v15.10)
+
+```
+part box "موت" at 4 1 0 kill              -- يموتك على طول (killbrick)
+part platform "سرعه" at 0 0 0 speed 14    -- يغيّر سرعة اللاعب
+part box "قمر" at 0 0 0 gravity 6         -- جذب خفيف (قمر)
+```
+
+## سماوات جاهزة ونقط رجوع (v15.8)
+
+```
+sky night        -- day / sunset / night / space / desert (أو أي لون)
+setspawn 0 1 0   -- مكان الرجوع بعد الموت
+teleport player to "c1"   -- انقل اللاعب لمكان جزء بالاسم
+```
+
+## كود جاهز (v15.9)
+
+في المحرر زرار **＋ كود جاهز**: بتحط بلوك شغال في مكان المؤشر بدوسة واحدة
+(عملة، منصة نطة، سير، منحدر، باب بزر، عدو بيجري وراك، مؤقت وكسب/خسارة، اجمع أي عملة، شاشة، صحة وموت).
+
+## مواد الأجزاء (v15.7)
+
+```
+part ball "كرورة" at 0 1 0 metal     -- معدن لامع
+part box "لوحة" at 3 1 0 neon color red   -- نيون بينوّر بلونه
+```
+
+وفي لوحة البناء زرارين زيادة: **معدن** و**نيون**.
+والمحرك بقى بيعمل صوت لوحده لما تلمس عملة (coin) أو تاخد ضرر (hit) أو ترجع صحة (power) أو تفتح باب (door)،
+وبيرجّ الكاميرا رجّة صغيرة مع الضربات الكبيرة.
+
+## كاميرا أقرب وأبعد (v15.6)
+
+```
+camera close     -- كاميرا قريبة من اللاعب
+camera far       -- كاميرا بعيدة تشوف اللعبة كلها
+```
+
+وفي المحرر زرار **نسخة** بيعمل نسخة جديدة من اللعبة اللي شغال عليها (id جديد، فالحفظ مش بيمسح الأصل)،
+ولو نشرت لعبة بتقدر تفتح كودها تاني من صفحتها (**✎ شوف الكود**) وتعدّل وتنشر من جديد.
+
+## لمسة واحدة لكل النوع (v15.5)
+
+بدل ما تكرر نفس البلوك لكل عملة:
+
+```
+when player touches coin do
+  score + 1
+  remove touched      -- touched = الجزء اللي اتلمس دلوقتي
+end
+```
+
+بيشتغل مع أي نوع: `box` / `coin` / `ball` / `wall` / `platform` / `tree` / `ramp` / `cylinder` / `person`.
+
+أسماء أصوات زيادة: `sound "coin"` · `sound "hit"` · `sound "door"` · `sound "power"` · `sound "click"` · `sound "sparkle"`.
+
+## حساب وأرقام عشوائية (v15.4)
+
+```
+score + random 1 5        -- رقم عشوائي من 1 لـ 5
+score + (7 % 3)           -- باقي القسمة (1)
+if score is more than 2 and score is less than 5 then ... end
+if score is 0 or score is 10 then ... end
+set jumps 2               -- نطتين في الهوا (دبل جامب)
+```
+
+وفي اللعب في زرار **⏸ وقفة** جنب "خروج من اللعبة" بيوقف اللعبة ويرجّعها.
+
+## حاجات كمان (v15.1)
+
+```
+if near "c1" within 3 then ... end   -- شرط مسافة جوه أي حدث
+fade "c1" to 0.2 in 1 seconds        -- شفافية بالتدريج
+label "c1" "نص جديد"                 -- غيّر الاسم اللي فوق الجزء
+teleportpart "c1" to 0 5 0           -- انقل الجزء لمكان فوراً
+```
+
+## مثال كامل
+
+```
+world "كورس المنصات"
+ground 50 green
+speed 7
+jump 11
+goal 4
+
+part platform "نطة" at 0 0 2 pad 20 label "نط!"
+part platform "سير" at 0 3 -4 size 4 0.4 4 belt 6
+part box "خطر" at 0 5 -10 size 4 1 1 damage 25
+part platform "دورية" at 0 7 -16 size 4 0.4 4
+patrol "دورية" to 0 7 -12 in 2 seconds
+part coin "c1" at 0 9 -16 value 1 respawn 5
+
+when start do
+  hud "اجمع 4 عملات"
+  countdown 60
+end
+
+when timer ends do
+  lose
+end
+```
+
+
+## لازم AI جوه المحرر (v15.19)
+
+في شريط المحرر فيه زرار **🤖 لازم AI**. تكتب اللي عايزه بالعربي:
+
+```
+اعملي لعبة اجمع 5 عملات واهرب من وحش
+```
+
+- لازم AI يكتب كود Sahl كامل، ويعرضه في صندوق تحت قبل أي حاجة.
+- الكود مايتحطش في المحرر غير لما تدوس **حطّه في المحرر** (أو **حطّه وجرّبها**).
+- لو الكود فيه خطأ، بيحاول يصلّحه مرتين لوحده، ولو مش عارف بيقولك الخطأ.
+- 10 قوالب جاهزة فوق (اجمع عملات، اهرب من الوحش، باركور، متاهة، لعبة بمنيو، سير ونطة، سباق، زرار وسكور، باب وسر، متصدرين) ودي شغالة حتى لو النت قطع.
+- المحرك: Pollinations من غير مفتاح، نفس الطريق اللي Lazem-AI بيستخدمه.
+
+
+اللي اللاعب بيكتبه في `gui input` بيتحفظ في متغير اسمه `typed`، واللي بيتلمس في `gui list` بيتحفظ في `tapped`.
+
+```
+when player taps "متجر" do
+  if tapped is "سيف 10" then
+    score - 10
+    say "اشتريت السيف"
+  end
+end
+
+say tapped        -- say و hud بيقبلوا متغير
+hud score
+```
+
+## أجزاء بتنزل لوحدها (v15.18)
+
+`spawner` بيخلّي الجزء يولّد نسخة من نفسه كل كام ثانية، والنسخة بتنزل لتحت لحد ما تخرج من العالم — زي مطر النيازك.
+
+```
+part ball "نيازك" at 0 14 0 size 1.7 1.7 1.7 color #e2504a damage 15 spawner 1.4 max 7 opacity 0.18 nocollide
+```
+
+- `spawner 1.4` = كل 1.4 ثانية تنزل نسخة
+- `max 7` = أقصى 7 نسخ في الهوا في نفس الوقت (الأقدم بيتشال لو زادوا)
+- الجزء اللي فيه `spawner` خليه `opacity 0.18 nocollide` عشان يبقى مولّد مش حاجة اللاعب بيخبط فيها
+- النسخ بتنزل كاملة اللون، وبتاخد نفس خواص الجزء (damage / value / color / size)
+
+## حاجة بتبعك (v15.19)
+
+`follow 3` بيخلّي الجزء يمشي وراك على بعد 3 — حيوان أليف أو مرشد صغير.
+
+```
+part box "كلب" at 2 0.5 3 size 1 1 1 color #8b5a2b follow 3
+```
+
+الجزء بيلف في اتجاه اللاعب وبيقرب لو بعد أكتر من الرقم اللي كتبته.
+
+## حاجة مربوطة باللاعب (v15.20)
+
+`weld` بيخلّي الجزء يتحرك مع اللاعب وهو محافظ على مكانه منه — قبعة على راسه، أو سيف في إيده.
+
+```
+part box "قبعة" at 0 2 0 size 1.1 0.4 1.1 color #4f46e5 weld
+```
+
+## لوحة = شاشة (v15.21)
+
+لو خفيت لوحة (`gui hide "لوحة"`) كل حاجة مرسومة عليها بتختفي معاها، ولما تظهرها (`gui show`) بترجع كلها. يعني تقدر تعمل شاشة شرح كاملة وتفتحها وتقفلها بزرار واحد.
+
+```
+gui panel "شرح" at 6 21 size 88 44 color #0b1220 round 16
+gui text "شرح1" "اجمع 8 جواهر قبل ما الوقت يخلص" at 12 27 font 13 color #ffffff
+gui button "رجوع" "رجوع" at 30 50 size 40 9 color #4f46e5
+
+when start do
+  gui hide "شرح"
+end
+
+when player taps "زر" do
+  gui show "شرح"
+end
+```
+
+ومثال «جزيرة الكنز» بيوري ده كله في لعبة واحدة: كلب بيتبعك، قبعة مربوطة، جواهر بتنزل، شاشة شرح، وشريط صحة ووقت لوحدهم.
+
+## الضربة بترميك (v15.22)
+
+أي جزء فيه `damage` بقى يرمي اللاعب بعيد عنه لما يخبطه، ومع `knock` تتحكم في قوة الرمي.
+
+```
+part box "وحش" at 0 1 -8 size 2 2 2 damage 20 knock 14
+```
+
+- `knock` رقم أكبر = رمي أبعد، والافتراضي 7
+- الضربة كمان بترفع اللاعب لفوق شوية وبتهز الشاشة لو الضرر 10 أو أكتر
+
+## شريط صحة البوس (v15.23)
+
+الشريط يقدر يتبع جزء معيّن: `auto "اسم الجزء"` — بيقرا نقاط حياته من `hp` بتاعته.
+
+```
+part box "وحش" at 0 1.5 -10 size 3 3 3 color #e2504a glow damage 12 knock 10 hp 10
+gui bar "البوس" at 16 15 size 68 5 color #e2504a auto "وحش"
+
+when player touches "وحش" do
+  hit "وحش" 1
+end
+```
+
+ولاحظ: أي جزء تكتبه في `when player touches` بقى بيتلمس حتى لو مفيش فيه ضرر أو عملة، فتقدر تخلي أي شكل زرار أو هدف.
+
+## الأصوات (v15.24)
+
+`sound "اسم"` بيشغّل صوت، وأي جزء فيه `sound "..."` بيصوّت لما اللاعب يلمسه. الأسماء الجاهزة:
+
+coin / win / lose / jump / hit / bounce / splash / whoosh / alarm / pop / boom / power / sparkle / levelup / click
+
+وعلى الموبايل الصوت معاه اهتزاز خفيف مع الضربة (hit / boom)، ومع الخسارة، ومع الفوز.
+
+## رقم على الشريط (v15.25)
+
+حط `number` في سطر الشريط فيكتب جواه الرقم: `60 / 100`، وبيتحدّث مع الشريط لوحده.
+
+```
+gui bar "صحة" at 8 84 size 62 5 color #2fa84f auto health number
+gui bar "وقت" at 8 90 size 62 5 color #4f46e5 auto timer number
+```
+
+## مجموعات الأجزاء (v15.26)
+
+`group "اسم"` بيحط أجزاء في مجموعة واحدة، و`hide group` / `show group` بيخفيهم أو يرجّعوهم كلهم مرة واحدة (زي الموديل في روبلوكس).
+
+```
+part coin "c1" at 2 1 2 value 1 group "كنوز"
+part coin "c2" at 4 1 4 value 1 group "كنوز"
+part box "باب" at 0 1 -10 size 4 2 0.5 color #8b5a2b
+
+when player touches "باب" do
+  hide group "كنوز"     -- الباب قفل، الكنوز اختفت
+end
+```
+
+## أشكال جديدة (v15.27)
+
+أنواع الأجزاء بقت: `box` / `ball` / `coin` / `wall` / `platform` / `tree` / `ramp` / `cylinder` / `cone` / `stairs` / `pillar` / `ring`.
+
+```
+part cone "برج" at 0 1.1 -8 size 1.6 2.2 1.6 color #e2504a
+part stairs "سلم" at 0 1 -12 size 3 2 4 color #8f9bb3
+part pillar "عمود" at 4 2 -8 size 1.6 4 1.6 color #cfd6e4 metal
+part ring "حلقة" at -4 2 -8 size 2.4 0.8 2.4 color #f2c14e glow spin
+```
+
+`cone` و`stairs` و`pillar` بيتوقف عليهم اللاعب زي الصندوق، و`ring` بتلف مع `spin`.
+
+## نص بيعدّ لوحده (v15.28)
+
+`auto` مش للشرايط بس: أي نص يقدر يعرض رقم بيتحدّث لوحده.
+
+```
+gui text "عدّاد" "0" at 62 5 font 18 color #ffd166 auto score
+gui text "وقت" "0" at 8 14 font 16 color #ffffff auto timer
+gui text "صحتي" "0" at 8 24 font 16 color #e2504a auto health max 100
+```
+
+## نقشات جديدة (v15.29)
+
+`pattern` بقى فيه: `stripes` / `checker` / `dots` / `bricks` / `wood` / `grass` / `tiles`، وبعدها لون النقشة لو عايز.
+
+```
+part wall "حيطة" at 0 1 -8 size 6 3 0.5 pattern bricks #cfd6e4
+part platform "أرضية" at 0 0 -14 size 8 0.5 8 pattern tiles
+part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
+part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
+```
+
+## عدو بيقف على بعد ويرمي (v15.36)
+
+`stopat N` على جزء بيجري ورا اللاعب (`chase`) يخليه يقف على بعد N ويضرب من بعيد بدل ما يخبط فيه. وبينفع مع `shoot` و `hp`.
+
+```
+part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10
+chase "عدو" speed 4
+```
+
+## الدرع (v15.35)
+
+`shield N` على أي جزء يدّي اللاعب درع لمدة N ثانية: مفيش ضرر يوصله، واللاعب بينوّر بنفسجي، وشريط `auto shield` بيعرض الوقت الباقي.
+
+```
+part ball "درع" at -6 1 -8 size 1.5 1.5 1.5 color #4f46e5 glow shield 8
+gui bar "الدرع" at 8 78 size 62 4 color #4f46e5 auto shield
+```
+
+## اللي بيرمي نار (v15.34)
+
+`shoot N` على أي جزء يخليه يقذف نسخة من نفسه ناحية اللاعب كل N ثانية، والقذيفة بتضرب لما تقرب منه. `shootspeed` سرعة القذيفة (الافتراضي 14).
+
+```
+part ball "قذيفة" at 0 3 -16 size 1.1 1.1 1.1 color #f2c14e glow damage 10 shoot 1.5 shootspeed 13
+```
+
+ولما جزء يخلص دمه: `when "اسم الجزء" dies do ... end`.
+
+```
+when "وحش" dies do
+  win
+  sound "win"
+end
+```
+
+## زرار بتمسكه ومصعد (v15.33)
+
+`hold` على زرار GUI يخليه زرار بتمسكه: بيتشغّل وهو ماسك وينطفي لما تسيبه. و`lift "اسم الزرار"` على أي جزء يخليه مصعد: بيطلع وانت ماسك الزرار، وينزل لما تسيبه، وبيمشي بيك وانت واقف عليه. `liftspeed` سرعته (الافتراضي 4)، وأقصى ارتفاع 14 وحدة فوق مكانه الأصلي.
+
+```
+gui button "زر" "امسك" at 60 62 size 34 9 color #4f46e5 hold sound "power"
+part platform "مصعد" at 0 1 -6 size 5 0.6 5 color #4f46e5 lift "زر" liftspeed 5
+```
+
+وفي كود كمان: `when player holds "زر" do` و `when player releases "زر" do`.
+
+## صوت لكل عنصر واجهة (v15.32)
+
+أي عنصر GUI يقدر يبقى ليه `sound`: بيتشغّل أول ما تدوس عليه (زرار، صف في قايمة، أيوه/لأ في نافذة، سلايدر، صورة).
+
+```
+gui button "زر" "دوس" at 20 70 size 40 9 sound "pop"
+gui dialog "تأكيد" "متأكد؟" yes "أيوه" no "لأ" sound "alarm" at 8 36 size 84 26
+```
+
+الأصوات المتاحة هي نفسها أصوات الأجزاء: coin / win / lose / jump / hit / bounce / splash / whoosh / alarm / pop / boom / power / sparkle / levelup.
+
+## علامات الحفظ (v15.31)
+
+`checkpoint` على أي جزء يخليه علامة حفظ: أول ما تلمسها، الموت بيرجّعك عندها، مع صوت ووميض. و`setspawn "اسم الجزء"` بتخلي نقطة الرجوع عند جزء معيّن، ولو الجزء بيتحرك (`path`) النقطة بتمشي معاه.
+
+```
+part box "علامة" at 0 1 -8 size 3 2 1 color #4f46e5 checkpoint
+setspawn "علامة"
+```
+
+`setspawn` بالشكل القديم (`setspawn 0 1 0`) لسه شغال.
+
+## منصات بتلف بين نقط (v15.30)
+
+`path` بتخلي الجزء يمشي بين نقط بترتيبها ويرجع للأول تاني (زي Moving Platform في روبلوكس). اللاعب اللي واقف عليه بيتمشى معاه لوحده، مش محتاج يدوس حاجة. `pace` سرعة المشي (الافتراضي 4).
+
+```
+part platform "منصة" at -12 1 0 size 5 0.6 5 pattern tiles path "-12 1 0" "12 1 0" pace 5
+part platform "مصعد" at 12 1 -10 size 5 0.6 5 path "12 1 -10" "12 9 -10" "12 1 -10" pace 4
+```
+
+كل نقطة 3 أرقام (س ص ع). أقل حاجة نقطتين. أول نقطة يفضل تكون نفس مكان الجزء اللي كتبته في `at`.
+
+## لما الكود يبقى فيه غلط (v15.17)
+
+لو فيه سطر مش مفهوم، كارت أحمر بيظهر على شاشة اللعبة نفسها: «خطأ في السطر رقم كذا» وتحته السبب بالعربي، والسطر الغلط بيتحدد في المحرر لوحده. على الكارت زرارين: «روح للسطر» يوديك للمحرر عند السطر، و«صلّحها بـ لازم AI» يفتح لازم AI والخطأ مكتوب في الطلب، فيصلّحه ويكتب لك الكود الصح وتدوس «حطّه في المحرر».
