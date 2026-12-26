@@ -668,6 +668,21 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## الشراء مرة واحدة (v15.51)
+
+`buy "اسم" cost 6` بيخصم الكوينز ويعلّم الحاجة إنها اتشرت. لو مش معاك كفاية بيقولك محتاج كام، ولو شاريها خلاص مش بيخصم تاني. و`if owned "اسم" then` بيقرا الحالة دي، فالترقية بتشتغل مرة واحدة. الشرط بقى ينفع من غير مقارنة كمان (`if owned "سرعة" then`).
+
+```
+when player taps "متجر" do
+  if tapped is "سرعة 6" then
+    buy "سرعة" cost 6
+    if owned "سرعة" then
+      set speed 13
+    end
+  end
+end
+```
+
 ## المطر والتلج (v15.50)
 
 `weather rain` بينزّل مطر حوالين اللاعب، و`weather snow` تلج، و`weather clear` بيوقّفهم. زي `sky`، بينفع جوه أي حدث، والسحابة بتتحرك معاك فالجو بيبقى حواليك وانت ماشي.

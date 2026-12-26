@@ -1612,7 +1612,7 @@
         '',
         'gui panel "شريط" at 4 3 size 92 9 color #0b1220 round 12',
         'gui text "عنوان" "متجر الأسلحة" at 8 5 font 16 color #ffffff',
-        'gui counter "نقاط" at 62 5 size 26 6',
+        'gui counter "نقاط" at 56 5 size 38 6',
         'gui text "خبر" "اجمع كوينز واشتري من القايمة" at 6 15 font 12 color #ffffff',
         'gui list "متجر" "اشتري" at 6 22 size 50 34 items "سرعة 6" "نطة 8" "درع 10"',
         'gui bar "صحة" at 6 78 size 44 5 color #2fa84f auto health number',

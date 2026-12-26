@@ -522,7 +522,7 @@ canvas{ touch-action:none; display:block }
     width:88px; height:88px; font-size:16px;
     right:128px; bottom:calc(30px + env(safe-area-inset-bottom));
   }
-  body.play-mode .toast{ top:auto; bottom:calc(150px + env(safe-area-inset-bottom)) }
+  body.play-mode .toast{ top:auto; bottom:calc(196px + env(safe-area-inset-bottom)) }
   body.play-mode.has-weapon .toast{ bottom:calc(232px + env(safe-area-inset-bottom)) }
 
   .modal-card{ width:96vw; padding:16px; border-radius:18px; max-height:88dvh }
