@@ -233,6 +233,8 @@
     orkw: ['or', 'أو'],
     close: ['close', 'اقفل'],
     change: ['change', 'غير', 'بدل'],
+    blast: ['blast', 'انفجار'],
+    explode: ['explode', 'فجر'],
     teleportpart: ['teleportpart', 'انقل_الجزء']
   };
 
@@ -625,12 +627,13 @@
             }
             else if (c.kw('pace')) part.pace = c.num();
             else if (c.kw('knock')) part.knock = c.num();
+            else if (c.kw('blast')) part.blast = c.num();
             else if (c.kw('group')) part.group = c.str();
             else if (c.kw('max')) part.spawnMax = c.num();
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -1123,6 +1126,10 @@
           st = { type: 'move', name: mvName, delta: [c.num(), c.num(), c.num()], line: L.no }; break;
         case 'color':
           st = { type: 'setcolor', name: c.str(), color: c.color(), line: L.no }; break;
+        case 'explode': {
+          st = { type: 'explode', name: c.str(), line: L.no };
+          break;
+        }
         case 'change': {
           /* change "بوس" speed 10 — like changing part.Speed in Roblox, while the game runs */
           var spName = c.str();
@@ -1336,9 +1343,11 @@
         ['when player shoots "وحش" do', 'لما اللاعب يضرب الجزء ده بالسلاح'],
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #e2504a hp 10 regen 2', 'regen: البوس بيرجّع 2 صحة كل ثانية لو بطّلت تضربه'],
         ['when "بوس" healed do', 'لما صحة الجزء ترجع كاملة تاني'],
-        ['set "بوس" speed 12', 'غيّر خاصية جزء وانت بتلعب: سرعة المشي'],
-        ['set "بوس" color #e2504a', 'غيّر لون الجزء في نص اللعبة (مرحلة تانية)'],
-        ['set "بوس" shoot 1', 'خلّي البوس يرمي أسرع (كل كام ثانية)'],
+        ['change "بوس" speed 12', 'غيّر خاصية جزء وانت بتلعب: سرعة المشي'],
+        ['change "بوس" color #e2504a', 'غيّر لون الجزء في نص اللعبة (مرحلة تانية)'],
+        ['change "بوس" shoot 1', 'خلّي البوس يرمي أسرع (كل كام ثانية)'],
+        ['part ball "برميل" at 0 1 -10 size 1.4 1.4 1.4 color #f2c14e hp 1 blast 7 damage 4', 'برميل بينفجر لما يتضرب: بيأذي كل اللي حواليه في 7 متر'],
+        ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['when "بوس" hp is less than 12 do', 'أول ما دم البوس ينزل تحت 12 — بداية المرحلة التانية'],
         ['part wall "باب" at 0 1.5 -12 size 4 3 0.4 color #4f46e5 locked', 'باب مقفول: مش هتعدّي منه غير لما تلاقي المفتاح'],
         ['part box "مفتاح" at -6 1 -6 size 0.8 0.8 0.8 color #f2c14e key "باب"', 'مفتاح بيفتح الباب اللي اسمه ده'],

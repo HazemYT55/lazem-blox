@@ -859,6 +859,7 @@
         spawnMax: p.spawnMax !== undefined ? Number(p.spawnMax) : 6,
         follow: p.follow ? Number(p.follow) : 0,
         knock: p.knock !== undefined ? Number(p.knock) : 7,
+        blast: p.blast !== undefined ? Number(p.blast) : 0,
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
         countName: p.countName || '',
@@ -1063,6 +1064,52 @@
         r.mat.emissive = new THREE.Color(c).multiplyScalar(sp.neon ? 1 : 0.22);
         if ('emissiveIntensity' in r.mat && sp.neon) r.mat.emissiveIntensity = 1;
       }
+    },
+
+    /* an explosion: everything close by takes damage, and the player is thrown back */
+    explode: function (name) {
+      var r = this.parts[name];
+      if (!r || r.exploding) return false;
+      r.exploding = true;
+      var pos = r.pos.clone();
+      var rad = Math.max(1, Number(r.blast) || 5);
+      var dmg = Number(r.damage) || 3;
+      this.removePart(name, false);
+      this._blastAt(pos, rad, dmg, name);
+      return true;
+    },
+    _blastAt: function (pos, rad, dmg, fromName) {
+      var self = this;
+      var names = Object.keys(this.parts);
+      for (var bi2 = 0; bi2 < names.length; bi2++) {
+        var k = names[bi2], o = self.parts[k];
+        if (!o || !o.group) continue;
+        var dx = o.pos.x - pos.x, dy = o.pos.y - pos.y, dz = o.pos.z - pos.z;
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > rad) continue;
+        if (!(o.hp !== undefined || o.armor > 0)) continue;
+        var chain = o.blast > 0;
+        self.hitPart(k, dmg, true);
+        /* a barrel next to a barrel sets the next one off too */
+        if (chain && self.parts[k] && !self.parts[k].exploding) self.explode(k);
+      }
+      var px = this.player.pos.x - pos.x, pz = this.player.pos.z - pos.z;
+      if (Math.sqrt(px * px + pz * pz) < rad) {
+        this.damage(Math.max(4, Math.round(dmg * 2)), { x: pos.x, z: pos.z, power: 13 });
+      }
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.14, 8, 32),
+                                new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(pos);
+      this.world.add(ring);
+      var flash = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10),
+                                 new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.8 }));
+      flash.position.copy(pos);
+      this.world.add(flash);
+      this.blasts = this.blasts || [];
+      this.blasts.push({ mesh: ring, t: 0, dur: 0.9, rad: rad, flash: flash });
+      if (this.shake) this.shake(1.2);
+      if (this.onSound) this.onSound('boom');
+      this.emit('explode', { name: fromName, radius: rad });
     },
 
     /* change one property of a part while the game is running (set "بوس" speed 12) */
@@ -1478,7 +1525,10 @@
       if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), r.hp);
       this.emit('hpchange', { name: name, health: r.health, max: r.hp });
       if (this.onSay && !quiet) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
-      if (r.health <= 0) { this.removePart(name); this.emit('kill', { name: name }); }
+      if (r.health <= 0) {
+        if (r.blast > 0) this.explode(name); else this.removePart(name);
+        this.emit('kill', { name: name });
+      }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
     },
     hint: function (text) { if (this.onHint) this.onHint(text); else if (this.onSay) this.onSay(text); },
@@ -1958,6 +2008,25 @@
           sp.mesh.position.z += sp.v.z * dt;
           sp.mesh.material.opacity = Math.max(0, sp.life / 0.75);
           if (sp.life <= 0) { this.world.remove(sp.mesh); this.sparks.splice(si, 1); }
+        }
+      }
+
+      if (this.blasts && this.blasts.length) {
+        for (var bli = this.blasts.length - 1; bli >= 0; bli--) {
+          var BL = this.blasts[bli];
+          BL.t += dt;
+          var kBl = Math.min(1, BL.t / BL.dur);
+          var scB = 0.4 + kBl * BL.rad;
+          BL.mesh.scale.set(scB, scB, scB);
+          BL.mesh.material.opacity = 0.95 * (1 - kBl);
+          if (BL.flash) {
+            var kFl = Math.min(1, BL.t / 0.3);
+            var scF = 0.5 + kFl * BL.rad * 0.55;
+            BL.flash.scale.set(scF, scF, scF);
+            BL.flash.material.opacity = 0.8 * (1 - kFl);
+            if (kFl >= 1) { this.world.remove(BL.flash); BL.flash = null; }
+          }
+          if (kBl >= 1) { this.world.remove(BL.mesh); this.blasts.splice(bli, 1); }
         }
       }
 
