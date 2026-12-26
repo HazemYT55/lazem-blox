@@ -813,6 +813,7 @@
         checkpoint: !!p.checkpoint,
         countName: p.countName || '',
         armor: p.armor !== undefined ? Number(p.armor) : 0,
+        regen: p.regen !== undefined ? Number(p.regen) : 0,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
         stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
@@ -1234,8 +1235,9 @@
       if (this.spark) this.spark(best.name);
       if (this.flashPart) this.flashPart(best.name);
       if (this.onSound) this.onSound('hit');
-      this.hitPart(best.name, this.state.weaponDamage || 1, true);
+      /* the shot is reported first, so a game's own "it died" message is not overwritten by it */
       this.emit('shot', { name: best.name, hit: true, weapon: kind });
+      this.hitPart(best.name, this.state.weaponDamage || 1, true);
       return best.name;
     },
     setTeam: function (name, score, op) {
@@ -1254,6 +1256,8 @@
     hitPart: function (name, damage, quiet) {
       var r = this.parts[name];
       if (!r) return;
+      r.lastHitAt = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+      r.regenFull = false;
       var d = Number(damage) || 1;
       if (r.armor > 0) {
         r.armor = Math.max(0, r.armor - d);
@@ -1497,6 +1501,18 @@
           if (!br.weldOff) br.weldOff = new THREE.Vector3(br.pos.x - p.pos.x, br.pos.y - p.pos.y, br.pos.z - p.pos.z);
           br.pos.set(p.pos.x + br.weldOff.x, p.pos.y + br.weldOff.y, p.pos.z + br.weldOff.z);
           br.group.position.copy(br.pos);
+        }
+        /* regen: a part heals itself, but only while nobody is hitting it */
+        if (br.regen > 0 && br.health !== undefined && br.health < br.hp) {
+          var sinceHit = ((root.performance && root.performance.now) ? root.performance.now() : Date.now()) - (br.lastHitAt || 0);
+          if (sinceHit > 2000) {
+            br.health = Math.min(br.hp, br.health + br.regen * dt);
+            if (br.hpBar) br.hpBar.draw(br.health, br.hp);
+            if (!br.regenFull && br.health >= br.hp) {
+              br.regenFull = true;
+              this.emit('healed', { name: br.name, health: br.health });
+            }
+          }
         }
         if (br.shoot > 0 && !br.spawnedBy) {
           br.shootAcc = (br.shootAcc || 0) + dt;

@@ -111,6 +111,10 @@
           if ((hpOp === '<' && h < hpVal) || (hpOp === '>' && h > hpVal)) { hpFired = true; handler(payload); }
         });
       }
+      else if (ev.kind === 'healed') {
+        var healName = ev.name;
+        this.engine.on('healed', function (payload) { if (payload && payload.name === healName) handler(payload); });
+      }
       else if (ev.kind === 'partdies') {
         var wantName = ev.name;
         this.engine.on('kill', function (payload) { if (payload && payload.name === wantName) handler(payload); });
