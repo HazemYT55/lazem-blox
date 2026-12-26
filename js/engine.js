@@ -815,6 +815,7 @@
         armor: p.armor !== undefined ? Number(p.armor) : 0,
         regen: p.regen !== undefined ? Number(p.regen) : 0,
         keyFor: p.keyFor || '',
+        dodge: p.dodge !== undefined ? Number(p.dodge) : 0,
         locked: !!p.locked,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
@@ -1294,6 +1295,22 @@
       }
       if (this.onSound) this.onSound(kind === 'knife' ? 'whoosh' : 'shot');
       if (!best) { this.emit('shot', { name: '', hit: false, weapon: kind }); return null; }
+      /* an enemy that dodges: it hops sideways instead of taking the hit */
+      if (best.dodge > 0) {
+        var nowD = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+        if (!best.dodgeNext || nowD > best.dodgeNext) {
+          var side = Math.random() < 0.5 ? -1 : 1;
+          var away = 0.55 + Math.random() * 0.45;
+          best.dodgeNext = nowD + 900;
+          best.pos.x += side * best.dodge * away;
+          best.pos.z += (Math.random() - 0.5) * best.dodge * 0.4;
+          best.group.position.copy(best.pos);
+          if (this.onSound) this.onSound('whoosh');
+          this.emit('shot', { name: '', hit: false, weapon: kind, dodged: best.name });
+          this.emit('dodge', { name: best.name });
+          return null;
+        }
+      }
       if (this.spark) this.spark(best.name);
       if (this.flashPart) this.flashPart(best.name);
       if (this.onSound) this.onSound('hit');

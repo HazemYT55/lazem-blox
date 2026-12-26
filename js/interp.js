@@ -111,6 +111,10 @@
           if ((hpOp === '<' && h < hpVal) || (hpOp === '>' && h > hpVal)) { hpFired = true; handler(payload); }
         });
       }
+      else if (ev.kind === 'dodge') {
+        var dodName = ev.name;
+        this.engine.on('dodge', function (payload) { if (payload && payload.name === dodName) handler(payload); });
+      }
       else if (ev.kind === 'unlock') {
         var unName = ev.name;
         this.engine.on('unlock', function (payload) { if (payload && payload.name === unName) handler(payload); });
