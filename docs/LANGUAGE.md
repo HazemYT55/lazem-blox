@@ -668,6 +668,22 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## تغيير خصائص الأجزاء (v15.54)
+
+`change "الاسم" الخاصية القيمة` بيغيّر خاصية جزء واللعبة شغالة — زي `part.Speed = 12` في Roblox. ده اللي بيخلي المراحل ممكنة: أول ما دم الزعيم ينزل، تغيّر لونه وسرعته ورميه.
+
+الخصائص: `speed` (سرعة المشي) / `pace` (سرعة المشي على المسار) / `follow` (المسافة) / `damage` / `knock` / `dodge` / `shoot` (كل كام ثانية يرمي) / `shootspeed` / `attack` / `regen` / `armor` / `hp` / `color`.
+
+```
+part box "بوس" at 0 1.5 -18 size 2.8 2.8 2.8 color #4f46e5 glow hp 24 follow 12 shoot 4
+
+when "بوس" hp is less than 12 do
+  change "بوس" color #f2c14e
+  change "بوس" speed 12
+  change "بوس" shoot 2
+end
+```
+
 ## باب الكود (v15.53)
 
 `when player types "1234" do ... end` بيتنفّذ لما اللاعب يكتب الكود ده في `gui input` ويأكّد، و`unlock "اسم الباب"` بيفتح باب `locked` من غير مفتاح. مناسب لأبواب الكود والألغاز.
