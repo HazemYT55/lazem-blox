@@ -132,6 +132,7 @@
     tween: ['tween', 'حرّك'],
     in: ['in', 'في'],
     respawn: ['respawn', 'ارجع'],
+    revive: ['revive', 'احيا', 'يرجّع'],
     kill: ['kill', 'اقتل'],
     health: ['health', 'صحة'],
     damage: ['damage', 'ضرر'],
@@ -914,7 +915,7 @@
             }
             else if (c.kw('sound')) gSpec.sound = c.str();
             else if (c.kw('hold')) gSpec.hold = true;
-            else if (c.kw('tap')) gSpec.tap = true;
+            else if (c.kw('tapkw')) gSpec.tap = true;
             else if (c.kw('number')) gSpec.number = true;
             else if (c.kw('team')) gSpec.team = c.str();
             else if (c.kw('items')) {
