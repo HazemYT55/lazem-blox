@@ -409,4 +409,4 @@
 
 /* in play mode the message line sits low in the 3D view, clear of the big title
    at the top and clear of the joystick and jump button at the bottom */
-body.play-mode .canvas-wrap .toast { top: auto; bottom: calc(214px + env(safe-area-inset-bottom)); max-width: 64%; }
+body.play-mode .canvas-wrap .toast { top: auto; bottom: 36%; max-width: 64%; }
