@@ -164,6 +164,8 @@
     unlocks: ['unlocks', 'اتفتح'],
     dodge: ['dodge', 'يتفادى', 'يتهرب'],
     dodges: ['dodges', 'اتفادى', 'اتهرب'],
+    wave: ['wave', 'waves', 'موجة'],
+    starts: ['starts', 'تبدأ'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
@@ -537,6 +539,7 @@
             else if (c.kw('key')) part.keyFor = c.str();
             else if (c.kw('locked')) part.locked = true;
             else if (c.kw('dodge')) part.dodge = (c.peek() && c.peek().type === 'num') ? c.num() : 2;
+            else if (c.kw('wave')) part.waves = c.num();
             else if (c.kw('countkw')) part.countName = c.str();
             else if (c.kw('checkpoint')) { part.checkpoint = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.6; }
             else if (c.kw('path')) {
@@ -559,7 +562,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / dodge / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / dodge / wave / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -636,6 +639,12 @@
               c.needKw('dies', 'محتاج "dies" بعد اسم الجزء: when "وحش" dies do');
               ev = { kind: 'partdies', name: pdName };
             }
+          }
+          else if (c.kw('wave')) {
+            /* when wave starts do ... end   /   when wave ends do ... end */
+            if (c.kw('starts')) ev = { kind: 'wavestart' };
+            else if (c.kw('ends')) ev = { kind: 'waveend' };
+            else err('بعد wave محتاج starts أو ends: when wave starts do', L.no);
           }
           else if (c.kw('timer')) {
             c.needKw('ends', 'محتاج "ends" بعد timer');
@@ -1240,6 +1249,9 @@
         ['when "باب" unlocks do', 'لما الباب يتفتح بالمفتاح'],
         ['part box "وحش" at 0 1.5 -14 size 3 3 3 color #e2504a hp 8 dodge 3', 'عدو بيتفادى الرصاص: بينط على جنب لما تضربه'],
         ['when "وحش" dodges do', 'لما العدو يتفادى ضربة'],
+        ['part box "مولد" at 0 1 -18 size 1 1 1 color #4f46e5 waves 3', 'مولد موجات: 3 موجات، كل موجة تنزل لما اللي قبلها يخلص'],
+        ['when wave starts do', 'لما موجة جديدة تبدأ'],
+        ['when wave ends do', 'لما آخر موجة تخلص'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

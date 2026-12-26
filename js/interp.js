@@ -151,6 +151,8 @@
       }
       else if (ev.kind === 'join') this.engine.on('join', handler);
       else if (ev.kind === 'timerend') this.engine.on('timerend', handler);
+      else if (ev.kind === 'wavestart') this.engine.on('wavestart', handler);
+      else if (ev.kind === 'waveend') this.engine.on('waveend', handler);
       else if (ev.kind === 'near') {
         /* fires once when the player walks in, and can fire again after walking out */
         var nRad = Number(ev.radius) || 4;

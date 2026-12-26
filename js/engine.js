@@ -816,6 +816,7 @@
         regen: p.regen !== undefined ? Number(p.regen) : 0,
         keyFor: p.keyFor || '',
         dodge: p.dodge !== undefined ? Number(p.dodge) : 0,
+        waves: p.waves !== undefined ? Number(p.waves) : 0,
         locked: !!p.locked,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
@@ -856,7 +857,7 @@
     },
 
     /* a part with `spawner N` drops a copy of itself every N seconds (Roblox-ish spawner) */
-    _spawnClone: function (rec) {
+    _spawnClone: function (rec, stand) {
       if (!rec || !rec.spec) return null;
       var live = (rec.cloneNames || []).filter(function (n) { return !!this.parts[n]; }, this);
       rec.cloneNames = live;
@@ -872,6 +873,8 @@
       spec.name = name;
       spec.spawner = undefined;
       spec.spawnMax = undefined;
+      spec.waves = undefined;      /* a clone must never run its own wave generator */
+      spec.keyFor = '';
       spec.faller = true;
       spec.opacity = 1;
       spec.talk = null;
@@ -886,7 +889,12 @@
         return null;
       }
       var made = this.parts[name];
-      if (made) { made.faller = true; made.fallVy = 0; made.spawnedBy = rec.name; }
+      if (made) {
+        made.faller = !stand;                 /* a wave enemy stands on the ground, it does not drop */
+        made.fallVy = 0;
+        made.spawnedBy = rec.name;
+        if (stand) { made.pos.y = rec.pos.y; made.group.position.copy(made.pos); }
+      }
       rec.cloneNames.push(name);
       return name;
     },
@@ -1283,6 +1291,7 @@
         var r = this.parts[nm];
         if (!r || r.shotVel || r.zone) continue;
         if (!(r.hp > 0 || r.armor > 0)) continue;
+        if (r.waves > 0 || r.spawner > 0) continue;   /* the generator is not the enemy */
         if (r.health !== undefined && r.health <= 0) continue;
         var dx = r.pos.x - p.x, dz = r.pos.z - p.z;
         var dy = r.pos.y - (p.y + 0.9);
@@ -1677,7 +1686,35 @@
             br.group.rotation.y = Math.atan2(-fdx, -fdz);
           }
         }
-        if (br.spawner > 0) {
+        /* waves: fill the arena, and only when every clone is dead does the next wave start */
+        if (br.waves > 0) {
+          br.waveNo = br.waveNo || 1;
+          br.waveClones = (br.waveClones || []).filter(function (n) { return !!this.parts[n]; }, this);
+          if (br.waveClones.length === 0) {
+            if (!br.waveStarted) {
+              var wcap = Math.max(1, br.spawnMax || 3);
+              for (var wi = 0; wi < wcap; wi++) {
+                var wnm = this._spawnClone(br, true);
+                if (wnm) br.waveClones.push(wnm);
+              }
+              br.waveStarted = true;
+              if (this.onSound) this.onSound('alarm');
+              this.emit('wavestart', { name: br.name, wave: br.waveNo, waves: br.waves });
+            } else if (br.waveNo >= br.waves) {
+              if (!br.wavesDone) {
+                br.wavesDone = true;
+                this.emit('waveend', { name: br.name, waves: br.waves });
+              }
+            } else {
+              br.waveRest = (br.waveRest || 0) + dt;
+              if (br.waveRest >= 1.6) {
+                br.waveRest = 0;
+                br.waveNo++;
+                br.waveStarted = false;
+              }
+            }
+          }
+        } else if (br.spawner > 0) {
           br.spawnAcc = (br.spawnAcc || 0) + dt;
           if (br.spawnAcc >= br.spawner) {
             br.spawnAcc = 0;
