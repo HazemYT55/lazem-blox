@@ -301,6 +301,9 @@
   var booting = false, restarting = false;
 
   /* the little strip that shows what the player is carrying */
+  /* gui bag panels: each one redraws whenever the bag changes */
+  var bagPanels = [];
+
   function renderItemStrip(list) {
     var el = document.getElementById('itemStrip');
     if (!el) return;
@@ -340,7 +343,11 @@
       } catch (e) { /* no vibration, no problem */ }
     };
     engine.onCoins = function (d) { addCoins(d); };
-    engine.onItems = function (list) { renderItemStrip(list); };
+    engine.onItems = function (list) {
+      renderItemStrip(list);
+      bagPanels = bagPanels.filter(function (p) { return p.el && p.el.parentNode; });
+      bagPanels.forEach(function (p) { try { p.draw(list); } catch (e) { /* one bad panel never stops the rest */ } });
+    };
     engine.onHealth = function (n) { showHealth(n); if (interp) interp.health = n; };
     /* v15.36: the player really holds a weapon now, so the phone gets a fire button */
     engine.onAmmo = function (a) {
@@ -1446,6 +1453,7 @@
       clear: function () {
         var l = layer(); if (l) l.innerHTML = '';
         renderItemStrip([]);
+        bagPanels = [];
         elsById = {};
         document.body.classList.remove('game-has-pad');
         document.body.classList.remove('game-has-jump');
@@ -1520,6 +1528,42 @@
             rb.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); api.fire(id, label, spec); });
             el.appendChild(rb);
           });
+        }
+        else if (kind === 'bag') {
+          /* the bag: every carried item with its count, tap one to use it */
+          var bagTitle = document.createElement('div');
+          bagTitle.className = 'gui-menu-title';
+          bagTitle.textContent = spec.text || 'الحقيبة';
+          el.appendChild(bagTitle);
+          var bagRows = document.createElement('div');
+          bagRows.className = 'gui-bag-rows';
+          el.appendChild(bagRows);
+          var drawBag = function (list) {
+            bagRows.innerHTML = '';
+            var items = (list || []).filter(function (x) { return x; });
+            if (!items.length) {
+              var none = document.createElement('div');
+              none.className = 'gui-bag-empty';
+              none.textContent = 'فاضية';
+              bagRows.appendChild(none);
+              return;
+            }
+            items.forEach(function (it) {
+              var nm = (typeof it === 'string') ? it : it.name;
+              var n = (typeof it === 'string') ? 1 : (Number(it.count) || 1);
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'gui-bag-item';
+              b.textContent = n > 1 ? (nm + ' (' + n + ')') : nm;
+              b.addEventListener('click', function (ev) {
+                ev.preventDefault(); ev.stopPropagation();
+                api.fire(id, nm, spec);
+              });
+              bagRows.appendChild(b);
+            });
+          };
+          drawBag(engine && engine.itemList ? engine.itemList() : []);
+          bagPanels.push({ el: el, draw: drawBag });
         }
         else if (kind === 'input') {
           var inp = document.createElement('input');

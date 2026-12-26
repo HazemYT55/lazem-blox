@@ -610,6 +610,16 @@ body.game-has-jump .touch-pad .tbtn.jump{ display:none }
 .gui-anim-shake{ animation:guiShake .45s ease-in-out }
 .gui-anim-slide{ animation:guiSlide .32s ease-out }
 
+/* v15.72: the bag panel — what he carries, tap an item to use it */
+.gui-bag{ display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:16px;
+  background:#0b1220ee; border:1px solid #ffffff2e; pointer-events:auto; overflow:auto }
+.gui-bag-rows{ display:flex; flex-wrap:wrap; gap:6px }
+.gui-bag-item{ min-height:40px; border-radius:10px; border:1px solid #f4c54255; background:#f4c5421a;
+  color:#ffe9a8; font:800 14px/1.2 inherit; padding:8px 12px; cursor:pointer;
+  -webkit-tap-highlight-color:transparent }
+.gui-bag-item:active{ background:#f4c54255 }
+.gui-bag-empty{ color:#7f8ba1; font:700 13px/1.2 inherit; padding:6px 2px }
+
 /* v15.26: a list/shop and a text field a game can place */
 .gui-list{ display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:16px;
   background:#0b1220ee; border:1px solid #ffffff2e; pointer-events:auto; overflow:auto }

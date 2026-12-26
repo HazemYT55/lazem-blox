@@ -1067,6 +1067,7 @@
                      menu: 'menu', 'قائمة': 'menu', dialog: 'dialog', 'حوار': 'dialog', 'رسالة_منبثقة': 'dialog',
                      image: 'image', 'صورة': 'image', icon: 'image', board: 'board', 'متصدرين': 'board', 'لوحة_المتصدرين': 'board',
                      counter: 'counter', 'عداد': 'counter', timer: 'timer', 'مؤقت': 'timer',
+                     bag: 'bag', 'شنطة': 'bag', 'حقيبة': 'bag', 'حقيبه': 'bag', 'backpack': 'bag',
                      pad: 'pad', 'دبّاد': 'pad', 'اسهم': 'pad', jumpbtn: 'jump', jump: 'jump', 'نطة': 'jump',
                      list: 'list', 'قايمة': 'list', 'متجر': 'list', input: 'input', 'كتابة': 'input',
                      best: 'best', 'أفضل': 'best', 'افضل': 'best',
@@ -1076,7 +1077,7 @@
                      set: 'set', setkw: 'set', change: 'set', 'غير': 'set', 'بدل': 'set' };
           var gAct = c.next();
           var gKind = gAct ? (GA[String(gAct.value).toLowerCase()] || GA[gAct.value] || null) : null;
-          if (!gKind) err('بعد gui محتاج: text / panel / bar / button / counter / timer / best / team / pad / jump / list / input / slider / menu / dialog / image / board / show / hide / set', L.no);
+          if (!gKind) err('بعد gui محتاج: text / panel / bar / button / counter / timer / best / team / pad / jump / list / bag / input / slider / menu / dialog / image / board / show / hide / set', L.no);
           if (gKind === 'show' || gKind === 'hide') {
             st = { type: 'gui', action: gKind, name: c.str(), line: L.no }; break;
           }
@@ -1604,6 +1605,7 @@
         ['gui team "الحمر" at 8 20 size 40 6 team "الأحمر"', 'شريط لفريق معيّن بالاسم'],
         ['team "الأحمر" + 1', 'تزوّد نقطة لفريق'],
         ['gui list "متجر" "اختار حاجة" at 8 20 size 50 40 items "سيف 10" "درع 20"', 'قايمة/متجر، كل سطر بيتلمس'],
+        ['gui bag "شنطة" at 6 44 size 40 24', 'شنطة بتوري اللي معاك، واللمس بيستخدمه'],
         ['if tapped is "سيف 10" then ... end', 'تقارن اللي اتلمس في القايمة بكلام'],
         ['say tapped / hud score', 'say و hud بيقبلوا متغير كمان'],
         ['gui input "اسمك" "اكتب اسمك" at 10 70 size 60 8', 'خانة كتابة، اللي بيتكتب فيها في متغير typed'],
