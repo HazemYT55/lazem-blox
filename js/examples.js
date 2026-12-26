@@ -1675,7 +1675,6 @@
         'part ring "علامة" at 0 1 -14 size 4 4 4 color #f2c14e glow lap',
         'part box "حيطة" at -7 1.5 -8 size 1 3 8 color #7a5c46',
         'part box "حيطة2" at 7 1.5 -8 size 1 3 8 color #7a5c46',
-        'part box "منصة" at 0 3 -4 size 6 0.4 3 color #4f46e5',
         '',
         'when start do',
         '  count "لفات" = 0',
