@@ -202,13 +202,13 @@
       if (!e) return 0;
       if (e.type === 'num') return e.value;
       if (e.type === 'str') return String(e.value);
+      if (e.type === 'saved') return (this.engine.savedValue ? this.engine.savedValue(e.key) : 0);
       if (e.type === 'var') {
         if (e.name === 'score') return this.score;
         if (e.name === 'coins') return this.coins || 0;
         if (e.name === 'health') return this.health || 0;
         if (e.name === 'spares') return this.spares || 0;
         if (e.name === 'combo') return (this.engine.state && this.engine.state.combo) || 0;
-        if (e.type === 'saved') return (this.engine.savedValue ? this.engine.savedValue(e.key) : 0);
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         /* counters a game fills with `count` live on the engine, so read them first */
         var sv2 = this.engine.state && this.engine.state.vars;
