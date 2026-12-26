@@ -1066,6 +1066,23 @@
       }
     },
 
+    /* a combo: hits in quick succession build a streak that games can score with */
+    setComboWindow: function (secs) {
+      this.state.comboWindow = Math.max(0, Number(secs) || 0);
+      this.state.combo = 0;
+      this.state.comboUntil = 0;
+      this.emit('combochange', { combo: 0 });
+    },
+    bumpCombo: function () {
+      var win = Number(this.state.comboWindow) || 0;
+      if (!win) return;
+      var now = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+      this.state.combo = (this.state.comboUntil && now < this.state.comboUntil) ? (this.state.combo || 0) + 1 : 1;
+      this.state.comboUntil = now + win * 1000;
+      if (this.state.combo > (this.state.comboBest || 0)) this.state.comboBest = this.state.combo;
+      this.emit('combochange', { combo: this.state.combo });
+    },
+
     /* an explosion: everything close by takes damage, and the player is thrown back */
     explode: function (name) {
       var r = this.parts[name];
@@ -1487,6 +1504,7 @@
       if (this.onSound) this.onSound('hit');
       /* the shot is reported first, so a game's own "it died" message is not overwritten by it */
       this.emit('shot', { name: best.name, hit: true, weapon: kind });
+      this.bumpCombo();
       this.hitPart(best.name, this.state.weaponDamage || 1, true);
       return best.name;
     },
@@ -2008,6 +2026,14 @@
           sp.mesh.position.z += sp.v.z * dt;
           sp.mesh.material.opacity = Math.max(0, sp.life / 0.75);
           if (sp.life <= 0) { this.world.remove(sp.mesh); this.sparks.splice(si, 1); }
+        }
+      }
+
+      if (this.state.comboWindow && this.state.combo) {
+        var nowCb = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+        if (this.state.comboUntil && nowCb > this.state.comboUntil) {
+          this.state.combo = 0;
+          this.emit('combochange', { combo: 0 });
         }
       }
 

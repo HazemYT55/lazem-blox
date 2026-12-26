@@ -235,6 +235,7 @@
     change: ['change', 'غير', 'بدل'],
     blast: ['blast', 'انفجار'],
     explode: ['explode', 'فجر'],
+    combo: ['combo', 'كومبو'],
     teleportpart: ['teleportpart', 'انقل_الجزء']
   };
 
@@ -411,6 +412,7 @@
     if (t.type === 'num') { c.next(); return { type: 'num', value: t.value }; }
     if (t.type === 'str') { c.next(); return { type: 'str', value: String(t.value) }; }
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
+    if (t.type === 'kw' && t.value === 'combo') { c.next(); return { type: 'var', name: 'combo' }; }
     if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health' || t.value === 'spare')) { c.next(); return { type: 'var', name: t.value === 'spare' ? 'spares' : t.value }; }
     if (t.type === 'kw' && t.value === 'time') { c.next(); return { type: 'var', name: 'time' }; }
     if (t.type === 'kw' && t.value === 'laps') {
@@ -1047,6 +1049,7 @@
               } else if (aTok && aTok.type !== 'str') {
                 var aRaw = String(aTok.value).toLowerCase();
                 var aMap = { health: 'health', 'صحة': 'health', score: 'score', 'نقاط': 'score', 'نتيجة': 'score',
+                             combo: 'combo', 'كومبو': 'combo',
                              timer: 'timer', 'وقت': 'timer', time: 'timer',
                              shield: 'shield', 'درع': 'shield', 'حماية': 'shield' };
                 if (aMap[aRaw]) { c.next(); aVal = aMap[aRaw]; }
@@ -1126,6 +1129,11 @@
           st = { type: 'move', name: mvName, delta: [c.num(), c.num(), c.num()], line: L.no }; break;
         case 'color':
           st = { type: 'setcolor', name: c.str(), color: c.color(), line: L.no }; break;
+        case 'combo': {
+          /* combo 2.5 — how long a streak survives between two hits */
+          st = { type: 'combo', seconds: c.num(), line: L.no };
+          break;
+        }
         case 'explode': {
           st = { type: 'explode', name: c.str(), line: L.no };
           break;
@@ -1348,6 +1356,8 @@
         ['change "بوس" shoot 1', 'خلّي البوس يرمي أسرع (كل كام ثانية)'],
         ['part ball "برميل" at 0 1 -10 size 1.4 1.4 1.4 color #f2c14e hp 1 blast 7 damage 4', 'برميل بينفجر لما يتضرب: بيأذي كل اللي حواليه في 7 متر'],
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
+        ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
+        ['score + combo', 'زوّد النقاط بقيمة الكومبو الحالي'],
         ['when "بوس" hp is less than 12 do', 'أول ما دم البوس ينزل تحت 12 — بداية المرحلة التانية'],
         ['part wall "باب" at 0 1.5 -12 size 4 3 0.4 color #4f46e5 locked', 'باب مقفول: مش هتعدّي منه غير لما تلاقي المفتاح'],
         ['part box "مفتاح" at -6 1 -6 size 0.8 0.8 0.8 color #f2c14e key "باب"', 'مفتاح بيفتح الباب اللي اسمه ده'],

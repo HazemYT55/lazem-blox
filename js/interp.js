@@ -73,7 +73,7 @@
                     'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone', 'playerVis',
                     'spawn', 'npcwalk', 'patrol', 'chase', 'orbit', 'bob', 'hud', 'countdown', 'setworld',
                     'let', 'assign', 'freeze', 'shake', 'spark', 'revive', 'fade', 'setlabel', 'teleportpart', 'unlock',
-                    'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash'].indexOf(st.type) >= 0) {
+                    'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash', 'combo', 'explode'].indexOf(st.type) >= 0) {
           top.push(st);
         }
       }
@@ -207,6 +207,7 @@
         if (e.name === 'coins') return this.coins || 0;
         if (e.name === 'health') return this.health || 0;
         if (e.name === 'spares') return this.spares || 0;
+        if (e.name === 'combo') return (this.engine.state && this.engine.state.combo) || 0;
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         /* counters a game fills with `count` live on the engine, so read them first */
         var sv2 = this.engine.state && this.engine.state.vars;
@@ -388,6 +389,7 @@
           case 'unlock': this.engine.unlockPart(s.name); break;
           case 'setprop': if (this.engine.setPartProp) this.engine.setPartProp(s.name, s.prop, s.value); break;
           case 'explode': if (this.engine.explode) this.engine.explode(s.name); break;
+          case 'combo': if (this.engine.setComboWindow) this.engine.setComboWindow(s.seconds); break;
           case 'buy': {
             this.owned = this.owned || {};
             var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);

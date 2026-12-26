@@ -1648,6 +1648,7 @@
                 var tmax = Number(gg.spec.max) || 0, tv = 0;
                 if (gg.spec.auto === 'health') { tv = (st.health === undefined ? 100 : st.health); }
                 else if (gg.spec.auto === 'score') { tv = st.score || 0; if (!tmax) tmax = st.goal || 0; }
+                else if (gg.spec.auto === 'combo') { tv = st.combo || 0; }
                 else if (gg.spec.auto === 'timer') { tv = Math.ceil(st.countdownLeft || 0); }
                 else if (gg.spec.auto === 'part') {
                   var pp = engine.parts && engine.parts[gg.spec.autoPart];
