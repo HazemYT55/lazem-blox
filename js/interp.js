@@ -38,6 +38,7 @@
         else if (s.type === 'speed') this.engine.setSpeed(this.evalExpr(s.expr));
         else if (s.type === 'jump') this.engine.setJump(this.evalExpr(s.expr));
         else if (s.type === 'goal') this.engine.setGoal(s.value);
+        else if (s.type === 'alarm') this.engine.setAlarm(s.value);
         else if (s.type === 'setspawn') {
           if (s.part) this.engine.setSpawnPart(s.part); else this.engine.setPlayerStart(s.pos);
         }
@@ -122,6 +123,11 @@
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
       }
+      else if (ev.kind === 'alarmnum') {
+        var aWant = ev.value;
+        this.engine.on('alarmchange', function (payload) { if (payload && Number(payload.value) >= aWant) handler(payload); });
+      }
+      else if (ev.kind === 'alarmfull') this.engine.on('alarmfull', handler);
       else if (ev.kind === 'hears') {
         var hName = ev.name, hStone = ev.stone;
         this.engine.on('noise', function (payload) {
@@ -225,6 +231,7 @@
         if (e.name === 'combo') return (this.engine.state && this.engine.state.combo) || 0;
         if (e.name === 'badges') return (this.engine.badgeCount ? this.engine.badgeCount() : 0);
         if (e.name === 'hidden') return (this.engine && this.engine.playerHidden) ? 1 : 0;
+        if (e.name === 'alarm') return (this.engine.state && this.engine.state.alarm) || 0;
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         /* counters a game fills with `count` live on the engine, so read them first */
         var sv2 = this.engine.state && this.engine.state.vars;

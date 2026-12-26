@@ -668,6 +668,24 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## الإنذار (v15.64)
+
+`alarm 3` في أول اللعبة بيعمل عدّاد إنذار: كل مرة حارس عنده `sight` يشوفك، الإنذار بيزيد واحد. `alarm` قيمة تقدر تقارنها في `if`، وفيه `when alarm is 2 do` و`when alarm is full do`. `gui bar ... auto alarm number` بيعرض الشريط.
+
+```
+alarm 3
+gui bar "إنذار" at 8 78 size 62 4 color #e2504a auto alarm number
+
+when "حارس" spots you do
+  gui set "خبر" text "شافك! الإنذار زاد"
+end
+
+when alarm is full do
+  gui set "خبر" text "الإنذار كامل — اتمسكت"
+  lose
+end
+```
+
 ## حجر بيلهي الحارس (v15.63)
 
 `throw "حجر" at x y z` بترمي حجر في المكان ده (لو مش كتبت `at` بيروح قدام اللاعب 8 متر). كل حارس عنده `sight` بيروح يشوف الصوت ويسيب دوره حوالي 4 ثواني، وبعدها بيرجع لطريقه أو لدوريته. الحجر بيبان في المكان وبيختفي بعد شوية. `when "حارس" hears "حجر" do` بيشتغل أول ما الحارس يسمع.

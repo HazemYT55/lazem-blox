@@ -1653,6 +1653,7 @@
                 else if (gg.spec.auto === 'coins') { tv = st.coins || 0; }
                 else if (gg.spec.auto === 'badges') { tv = (engine && engine.badgeCount ? engine.badgeCount() : 0); }
                 else if (gg.spec.auto === 'timer') { tv = Math.ceil(st.countdownLeft || 0); }
+                else if (gg.spec.auto === 'alarm') { tv = st.alarm || 0; if (!tmax) tmax = st.alarmMax || 0; }
                 else if (gg.spec.auto === 'part') {
                   var pp = engine.parts && engine.parts[gg.spec.autoPart];
                   tv = pp ? (pp.health === undefined ? (pp.hp || 0) : pp.health) : 0;
@@ -1683,6 +1684,7 @@
                 v = Math.min(max, leftShield);
               }
               else if (gg.spec.auto === 'score') { max = Number(gg.spec.max) || (st.goal || 10); v = st.score || 0; }
+              else if (gg.spec.auto === 'alarm') { max = Number(gg.spec.max) || (st.alarmMax || 3); v = st.alarm || 0; }
               else { max = Number(gg.spec.max) || Math.max(1, st.countdownTotal || 1); v = st.countdownLeft || 0; }
               gg.fill.style.width = Math.max(0, Math.min(100, (v / max) * 100)) + '%';
               if (gg.num) gg.num.textContent = Math.round(v) + ' / ' + Math.round(max);

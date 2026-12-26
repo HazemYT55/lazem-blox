@@ -194,7 +194,7 @@
     this.keys = Object.create(null);
     this.touchMove = null; /* {x,z} from the on-screen joystick, screen-relative like the keys */
     this.state = {
-      running: false, won: false, lost: false, score: 0, goal: 0,
+      running: false, won: false, lost: false, score: 0, goal: 0, alarm: 0, alarmMax: 0,
       gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
       cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1, badges: []
     };
@@ -1383,6 +1383,11 @@
     },
     say: function (text) { if (this.onSay) this.onSay(text); },
 
+    setAlarm: function (max) {
+      this.state.alarmMax = Math.max(0, Number(max) || 0);
+      this.state.alarm = 0;
+    },
+
     /* throw "حجر" at x y z — drop a stone there and pull every guard over to look */
     throwStone: function (name, pos) {
       var p = this.player;
@@ -1763,7 +1768,7 @@
       Object.keys(this.remotes).forEach(function (k) { self.removeRemote(k); });
       this.listeners = Object.create(null);
       this.state = {
-        running: this.state.running, won: false, lost: false, score: 0, goal: 0,
+        running: this.state.running, won: false, lost: false, score: 0, goal: 0, alarm: 0,
         gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
         cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1
       };
@@ -2003,6 +2008,11 @@
               br.investigate = null;
               if (this.onSound) this.onSound('alarm');
               this.emit('spotted', { name: br.name, distance: Math.round(gd2) });
+              this.state.alarm = (this.state.alarm || 0) + 1;
+              this.emit('alarmchange', { value: this.state.alarm, max: this.state.alarmMax || 0 });
+              if (this.state.alarmMax > 0 && this.state.alarm >= this.state.alarmMax) {
+                this.emit('alarmfull', { value: this.state.alarm });
+              }
             }
             if (gd2 > 1.5) {
               var gstep2 = Math.min(gd2 - 1.5, gspd * dt);

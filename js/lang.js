@@ -53,6 +53,8 @@
     hair: ['hair', 'شعر'],
     hat: ['hat', 'قبعة'],
     goal: ['goal', 'هدف'],
+    alarm: ['alarm', 'إنذار'],
+    full: ['full', 'كامل'],
     speed: ['speed', 'سرعة'],
     jump: ['jump', 'قفزة', 'نطة'],
     camera: ['camera', 'كاميرا'],
@@ -425,6 +427,7 @@
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
     if (t.type === 'kw' && t.value === 'combo') { c.next(); return { type: 'var', name: 'combo' }; }
     if (t.type === 'kw' && t.value === 'badges') { c.next(); return { type: 'var', name: 'badges' }; }
+    if (t.type === 'kw' && (t.value === 'alarm' || t.value === 'hidden')) { c.next(); return { type: 'var', name: t.value }; }
     if (t.type === 'kw' && t.value === 'saved') {
       /* saved "فلوس" — a number this game kept from the last time it was played */
       c.next();
@@ -513,6 +516,8 @@
           st = { type: 'jump', expr: parseExpr(c), line: L.no }; break;
         case 'goal':
           st = { type: 'goal', value: c.num(), line: L.no }; break;
+        case 'alarm':
+          st = { type: 'alarm', value: c.num(), line: L.no }; break;
         case 'start':
           st = { type: 'start', pos: [c.num(), c.num(), c.num()], line: L.no }; break;
         case 'setspawn': {
@@ -768,7 +773,11 @@
             else if (c.kw('less')) { c.needKw('than'); op = '<='; val = c.num(); }
             else { val = c.num(); }
             ev = { kind: 'score', op: op, value: val };
-          } else err('بعد "when" محتاج start أو player أو score أو "اسم جزء" dies', L.no);
+          } else if (c.kw('alarm')) {
+            c.needKw('is', 'محتاج "is" بعد alarm');
+            if (c.kw('full')) ev = { kind: 'alarmfull' };
+            else ev = { kind: 'alarmnum', value: c.num() };
+          } else err('بعد "when" محتاج start أو player أو score أو alarm أو "اسم جزء" dies', L.no);
 
           c.needKw('do', 'محتاج "do" في آخر سطر when');
           c.end();
@@ -1082,7 +1091,8 @@
                              combo: 'combo', 'كومبو': 'combo', coins: 'coins', 'كوينز': 'coins',
                              badges: 'badges', 'شارات': 'badges',
                              timer: 'timer', 'وقت': 'timer', time: 'timer',
-                             shield: 'shield', 'درع': 'shield', 'حماية': 'shield' };
+                             shield: 'shield', 'درع': 'shield', 'حماية': 'shield',
+                             alarm: 'alarm', 'إنذار': 'alarm' };
                 if (aMap[aRaw]) { c.next(); aVal = aMap[aRaw]; }
                 else if (aTok.type === 'id') {
                   /* a bare part name also works: gui bar "البوس" ... auto boss */
@@ -1411,6 +1421,9 @@
         ['when player unhides do', 'لما تطلع من مكان الاختباء'],
         ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
+        ['alarm 3', 'الإنذار: 3 مرات يشوفك فيهم الحارس وتخسر'],
+        ['gui bar "إنذار" at 8 78 size 62 4 color #e2504a auto alarm number', 'شريط بيوريك الإنذار'],
+        ['when alarm is full do', 'لما الإنذار يكمل'],
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
         ['save "فلوس" coins', 'يحفظ رقم على الجهاز — بيفضل موجود لما ترجع تاني'],
