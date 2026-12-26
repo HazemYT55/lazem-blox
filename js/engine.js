@@ -1655,8 +1655,10 @@
       this.emit('hpchange', { name: name, health: r.health, max: r.hp });
       if (this.onSay && !quiet) this.onSay(r.health > 0 ? ('اتضرب! باقي ' + r.health) : 'خلاص');
       if (r.health <= 0) {
+        var deadAt = { x: r.pos.x, y: r.pos.y, z: r.pos.z };
         if (r.blast > 0) this.explode(name); else this.removePart(name);
-        this.emit('kill', { name: name });
+        /* one kill event per death, carrying where it died so a game can drop loot there */
+        this.emit('kill', { name: name, x: deadAt.x, y: deadAt.y, z: deadAt.z });
       }
       else if (r.group) { r.group.position.y += 0.15; }   /* a visible flinch */
     },

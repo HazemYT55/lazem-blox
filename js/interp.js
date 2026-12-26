@@ -166,6 +166,7 @@
         var healName = ev.name;
         this.engine.on('healed', function (payload) { if (payload && payload.name === healName) handler(payload); });
       }
+      else if (ev.kind === 'partdiesany') this.engine.on('kill', handler);
       else if (ev.kind === 'partdies') {
         var wantName = ev.name;
         this.engine.on('kill', function (payload) { if (payload && payload.name === wantName) handler(payload); });

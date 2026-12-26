@@ -245,6 +245,7 @@
     usekw: ['use', 'استخدم'],
     uses: ['uses', 'يستخدم'],
     onpart: ['on', 'على'],
+    anypart: ['any', 'أي'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
     gets: ['gets', 'خد'],
@@ -802,6 +803,12 @@
               c.needKw('dies', 'محتاج "dies" بعد اسم الجزء: when "وحش" dies do');
               ev = { kind: 'partdies', name: pdName };
             }
+          }
+          else if (c.kw('anypart')) {
+            /* when any part dies do ... end — loot for every enemy, without naming each one */
+            c.needKw('part', 'محتاج كلمة part بعد any: when any part dies do');
+            c.needKw('dies', 'محتاج "dies": when any part dies do');
+            ev = { kind: 'partdiesany' };
           }
           else if (c.kw('wave')) {
             /* when wave starts do ... end   /   when wave ends do ... end */
@@ -1446,6 +1453,7 @@
         ['part platform "مصعد" at 0 1 -6 size 4 0.6 4 lift "زر" liftspeed 5', 'مصعد بيطلع وانت ماسك الزرار وينزل لما تسيبه'],
         ['part ball "قذيفة" at 0 3 -12 size 1 1 1 color #e2504a damage 10 shoot 1.5 shootspeed 12', 'بضرب قذيفة ناحية اللاعب كل 1.5 ثانية (shoot = كل كام ثانية)'],
         ['when "وحش" dies do', 'لما جزء يخلص دمه (boss)'],
+        ['when any part dies do ... end', 'لما أي جزء يخلص دمه — للوت لكل الأعداء'],
         ['when "وحش" hp is less than 6 do', 'لما صحة البوس تنزل تحت 6 (المرحلة التانية)'],
         ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #4f46e5 armor 5 hp 8', 'درع للبوس: أول 5 ضربات بتكسر الدرع وبعدها الصحة'],
         ['when "بوس" armor is broken do', 'لما درع البوس يتكسر (مرة واحدة)'],
