@@ -814,6 +814,8 @@
         countName: p.countName || '',
         armor: p.armor !== undefined ? Number(p.armor) : 0,
         regen: p.regen !== undefined ? Number(p.regen) : 0,
+        keyFor: p.keyFor || '',
+        locked: !!p.locked,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
         stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
@@ -842,6 +844,12 @@
       }
       this.parts[p.name] = rec;
       if (rec.solid) this.solids.push(rec); else this.triggers.push(rec);
+      /* a key is picked up by walking into it, even when it is a solid shape */
+      if (rec.keyFor) {
+        this.solids = this.solids.filter(function (x) { return x !== rec; });
+        if (this.triggers.indexOf(rec) < 0) this.triggers.push(rec);
+        rec.solid = false;
+      }
 
       return rec;
     },
@@ -916,6 +924,25 @@
       }
     },
 
+    /* a locked door opens for good: no more collision, and it fades out of the way */
+    unlockPart: function (name) {
+      var d = this.parts[name];
+      if (!d || !d.locked) return false;
+      d.locked = false;
+      this.solids = this.solids.filter(function (x) { return x !== d; });
+      if (d.group) {
+        d.group.traverse(function (o) {
+          if (o.material) {
+            o.material.transparent = true;
+            o.material.opacity = 0.12;
+          }
+        });
+        d.group.position.y -= (d.size[1] || 2) * 0.45;
+      }
+      if (this.onSound) this.onSound('door');
+      this.emit('unlock', { name: name });
+      return true;
+    },
     /* put a removed part back exactly where it was */
     restore: function (name) {
       if (this.parts[name]) return this.parts[name];
@@ -1537,6 +1564,17 @@
           br.pos.set(p.pos.x + br.weldOff.x, p.pos.y + br.weldOff.y, p.pos.z + br.weldOff.z);
           br.group.position.copy(br.pos);
         }
+        /* standing at a locked door: say why it will not open, once every couple of seconds */
+        if (br.locked) {
+          var ldx = p.pos.x - br.pos.x, ldz = p.pos.z - br.pos.z;
+          if (ldx * ldx + ldz * ldz < 5.5) {
+            var nowL = (root.performance && root.performance.now) ? root.performance.now() : Date.now();
+            if (!this._lockHintAt || nowL - this._lockHintAt > 2200) {
+              this._lockHintAt = nowL;
+              if (this.onSay) this.onSay('الباب مقفول — دوّر على المفتاح');
+            }
+          }
+        }
         /* regen: a part heals itself, but only while nobody is hitting it */
         if (br.regen > 0 && br.health !== undefined && br.health < br.hp) {
           var sinceHit = ((root.performance && root.performance.now) ? root.performance.now() : Date.now()) - (br.lastHitAt || 0);
@@ -2005,6 +2043,26 @@
         var ang = rec.group.rotation.y || 0;
         this.player.pos.x += Math.cos(ang) * rec.belt * 0.035;
         this.player.pos.z -= Math.sin(ang) * rec.belt * 0.035;
+      }
+      if (rec.keyFor) {
+        /* a key: it opens every locked door with this name, then it is used up */
+        var selfKey = this, opened = 0;
+        Object.keys(this.parts).forEach(function (k) {
+          var d = selfKey.parts[k];
+          if (d && d.locked && d.name === rec.keyFor) {
+            selfKey.unlockPart(d.name); opened++;
+          }
+        });
+        if (!opened) {
+          /* the door may be listed under another name, so fall back to any locked door */
+          Object.keys(this.parts).forEach(function (k) {
+            var d = selfKey.parts[k];
+            if (d && d.locked) { selfKey.unlockPart(d.name); opened++; }
+          });
+        }
+        this.spark(rec.name);
+        this.removePart(rec.name, false);
+        return;
       }
       if (rec.value !== null && rec.value !== undefined) {
         this.setScore(this.state.score + rec.value);
