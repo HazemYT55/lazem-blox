@@ -203,6 +203,7 @@
         if (e.name === 'time') return this.engine.state && this.engine.state.countdownLeft ? Math.ceil(this.engine.state.countdownLeft) : 0;
         return this.vars[e.name] || 0;
       }
+      if (e.type === 'owned') return (this.owned && this.owned[e.name]) ? 1 : 0;
       if (e.type === 'rand') {
         var lo = Math.min(e.min, e.max), hi = Math.max(e.min, e.max);
         return lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -374,6 +375,21 @@
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
           case 'sky': this.engine.setSky(s.color); break;
           case 'weather': this.engine.setWeather(s.kind); break;
+          case 'buy': {
+            this.owned = this.owned || {};
+            var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);
+            if (this.owned[bName]) { if (this.engine.onSay) this.engine.onSay('انت شاري "' + bName + '" خلاص'); break; }
+            if ((this.coins || 0) < bCost) {
+              if (this.engine.onSay) this.engine.onSay('مش معاك كفاية — "' + bName + '" ب' + bCost + ' كوينز');
+              break;
+            }
+            if (bCost > 0 && this.engine.coins) this.engine.coins(-bCost);
+            this.owned[bName] = true;
+            if (this.engine.onSound) this.engine.onSound('coin');
+            this.engine.emit('bought', { name: bName, cost: bCost });
+            if (this.engine.onSay) this.engine.onSay('اشتريت "' + bName + '"');
+            break;
+          }
           case 'teleport': this.engine.teleportPlayer(s.pos); break;
           case 'teleportTo': {
             var tpRec = this.engine.parts[s.name];

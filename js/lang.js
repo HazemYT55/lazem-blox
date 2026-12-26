@@ -170,6 +170,9 @@
     attack: ['attack', 'يهاجم', 'عض'],
     bites: ['bites', 'بيعض'],
     weather: ['weather', 'طقس', 'جو'],
+    buy: ['buy', 'اشتري'],
+    cost: ['cost', 'تكلفة'],
+    owned: ['owned', 'شاريها', 'ملكي'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
@@ -383,6 +386,11 @@
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
     if (t.type === 'kw' && (t.value === 'coins' || t.value === 'health' || t.value === 'spare')) { c.next(); return { type: 'var', name: t.value === 'spare' ? 'spares' : t.value }; }
     if (t.type === 'kw' && t.value === 'time') { c.next(); return { type: 'var', name: 'time' }; }
+    if (t.type === 'kw' && t.value === 'owned') {
+      /* owned "سيف" reads as 1 after the player bought it, 0 before */
+      c.next();
+      return { type: 'owned', name: c.str() };
+    }
     if (t.type === 'kw' && t.value === 'random') {
       c.next();
       var rMin = c.num(), rMax = c.num();
@@ -417,6 +425,13 @@
       switch (k) {
         case 'world':
           st = { type: 'world', name: c.str(), line: L.no }; break;
+        case 'buy': {
+          var buyName = c.str();
+          var buyCost = 0;
+          if (c.kw('cost')) buyCost = c.num();
+          else if (c.peek() && c.peek().type === 'num') buyCost = c.num();
+          st = { type: 'buy', name: buyName, cost: buyCost, line: L.no }; break;
+        }
         case 'weather': {
           var wTok = c.next();
           var wKind = wTok ? String(wTok.value).toLowerCase() : 'clear';
@@ -731,8 +746,11 @@
             else if (c.kw('more')) { c.needKw('than'); cmp = '>'; }
             else if (c.kw('less')) { c.needKw('than'); cmp = '<'; }
             else cmp = '==';
+          } else if (c.isKw('then')) {
+            /* a bare value works as a true/false check: if owned "سيف" then */
+            cmp = '!=';
           } else err('محتاج مقارنة: is / is not / is more than / is less than', L.no);
-          var rhs = parseExpr(c);
+          var rhs = (cmp === '!=' && c.isKw('then')) ? { type: 'num', value: 0 } : parseExpr(c);
           var cond = { op: cmp, left: lhs, right: rhs };
           /* and / or chain: `if score is more than 2 and score is less than 5 then` */
           while (c.isKw('andkw') || c.isKw('orkw')) {
@@ -1280,6 +1298,8 @@
         ['when wave ends do', 'لما آخر موجة تخلص'],
         ['sky night', 'جوه حدث: السما بتتغيّر وانت بتلعب (ليل / نهار / sunset)'],
         ['weather rain', 'مطر (أو snow تلج، أو clear يوقّفه)'],
+        ['buy "سيف" cost 5', 'يشتري حاجة بالكوينز مرة واحدة بس'],
+        ['if owned "سيف" then', 'لو اللاعب شاري الحاجة دي'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],
