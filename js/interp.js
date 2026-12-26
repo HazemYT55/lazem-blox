@@ -216,7 +216,10 @@
         if (sv2 && sv2[e.name] !== undefined) return Number(sv2[e.name]) || 0;
         return this.vars[e.name] || 0;
       }
-      if (e.type === 'owned') return (this.owned && this.owned[e.name]) ? 1 : 0;
+      if (e.type === 'owned') {
+        if (this.owned && this.owned[e.name]) return 1;
+        return (this.engine.savedValue && this.engine.savedValue('owned.' + e.name)) ? 1 : 0;
+      }
       if (e.type === 'rand') {
         var lo = Math.min(e.min, e.max), hi = Math.max(e.min, e.max);
         return lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -404,6 +407,8 @@
             }
             if (bCost > 0 && this.engine.coins) this.engine.coins(-bCost);
             this.owned[bName] = true;
+            /* what the player bought stays bought, even after a reload */
+            if (this.engine.saveValue) this.engine.saveValue('owned.' + bName, 1);
             if (this.engine.onSound) this.engine.onSound('coin');
             this.engine.emit('bought', { name: bName, cost: bCost });
             if (this.engine.onSay) this.engine.onSay('اشتريت "' + bName + '"');
