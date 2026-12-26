@@ -1712,7 +1712,7 @@
         'gui bar "صحة" at 8 84 size 62 5 color #2fa84f auto health number',
         '',
         'part wall "باب" at 0 1.5 -12 size 4 3 0.5 color #4f46e5 locked',
-        'part box "لوحة" at -5 1.2 -9 size 1.6 1.2 0.2 color #f2c14e glow label "1234"',
+        'part box "لوحة" at -3 1.2 -9 size 1.6 1.2 0.2 color #f2c14e glow label "1234"',
         'part coin "كنز" at 0 1 -17 value 1',
         '',
         'when player types "1234" do',
