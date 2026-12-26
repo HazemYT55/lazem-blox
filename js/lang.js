@@ -248,6 +248,7 @@
     keepkw: ['keep', 'خلي', 'خلّي', 'احفظ'],
     levelkw: ['level', 'مرحلة'],
     nextkw: ['next', 'بعدين'],
+    withkw: ['with', 'بـ'],
     anypart: ['any', 'أي'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
@@ -546,11 +547,16 @@
           st = { type: 'drop', name: drName, count: drN, line: L.no }; break;
         }
         case 'buy': {
+          /* buy "سيف" cost 10  /  buy "سيف" with "ذهب" 3 — coins, or gold from the bag */
           var buyName = c.str();
-          var buyCost = 0;
-          if (c.kw('cost')) buyCost = c.num();
+          var buyCost = 0, buyWith = null, buyCount = 1;
+          if (c.kw('withkw')) {
+            buyWith = c.str();
+            if (c.peek() && c.peek().type === 'num') buyCount = Math.max(1, Math.floor(c.num()));
+          }
+          else if (c.kw('cost')) buyCost = c.num();
           else if (c.peek() && c.peek().type === 'num') buyCost = c.num();
-          st = { type: 'buy', name: buyName, cost: buyCost, line: L.no }; break;
+          st = { type: 'buy', name: buyName, cost: buyCost, pay: buyWith, count: buyCount, line: L.no }; break;
         }
         case 'weather': {
           var wTok = c.next();
@@ -1508,6 +1514,7 @@
         ['carry "سيف"', 'حطّ سيف في حقيبة اللاعب (بيبان في شريط تحت)'],
         ['carry "ذهب" 3', 'حطّ 3 قطع ذهب — الشريط بيكتب «ذهب (3)»'],
         ['carry "سيف" keep', 'حطّها وتفضل معاه حتى بعد ما يقفل اللعبة'],
+        ['buy "سيف" with "ذهب" 3', 'يشتري بالسعر ده من الحقيبة بدل الكوينز'],
         ['drop "سيف"', 'شيل السيف من الحقيبة'],
         ['drop "ذهب" all', 'فضّي رصة الذهب كلها'],
         ['use "سيف"', 'استخدم حاجة معاك (بتشتغل بس لو هي في الحقيبة)'],

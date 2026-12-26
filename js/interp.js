@@ -539,6 +539,21 @@
           case 'buy': {
             this.owned = this.owned || {};
             var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);
+            /* paying with something from the bag instead of coins */
+            if (s.pay) {
+              var payNeed = Math.max(1, Math.floor(Number(s.count) || 1));
+              var payHave = this.engine.countItem ? this.engine.countItem(s.pay) : 0;
+              if (payHave < payNeed) {
+                this.engine.hint('محتاج ' + payNeed + ' ' + s.pay + ' — معاك ' + payHave);
+                break;
+              }
+              if (this.engine.takeItem) this.engine.takeItem(s.pay, payNeed);
+              if (this.engine.giveItem) this.engine.giveItem(bName, 1, true);
+              if (this.engine.onSound) this.engine.onSound('coin');
+              this.engine.emit('bought', { name: bName, paid: s.pay, count: payNeed });
+              this.engine.hint('اشتريت ' + bName);
+              break;
+            }
             if (this.owned[bName]) { if (this.engine.onSay) this.engine.onSay('انت شاري "' + bName + '" خلاص'); break; }
             if ((this.coins || 0) < bCost) {
               if (this.engine.onSay) this.engine.onSay('مش معاك كفاية — "' + bName + '" ب' + bCost + ' كوينز');
