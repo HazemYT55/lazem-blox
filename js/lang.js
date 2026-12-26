@@ -245,6 +245,7 @@
     usekw: ['use', 'استخدم'],
     uses: ['uses', 'يستخدم'],
     onpart: ['on', 'على'],
+    keepkw: ['keep', 'خلي', 'خلّي', 'احفظ'],
     anypart: ['any', 'أي'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
@@ -508,9 +509,10 @@
         }
         case 'carry': {
           /* carry "ذهب" 3 — the number is how many go in the bag (default 1) */
-          var carName = c.str(), carN = 1;
+          var carName = c.str(), carN = 1, carKeep = false;
           if (c.peek() && c.peek().type === 'num') carN = Math.max(1, Math.floor(c.num()));
-          st = { type: 'give', name: carName, count: carN, line: L.no }; break;
+          if (c.kw('keepkw')) carKeep = true;
+          st = { type: 'give', name: carName, count: carN, keep: carKeep, line: L.no }; break;
         }
         case 'usekw': {
           /* use "سيف"  /  use "مفتاح" on "باب" — run what the game does with that item */
@@ -1481,6 +1483,7 @@
         ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
         ['carry "سيف"', 'حطّ سيف في حقيبة اللاعب (بيبان في شريط تحت)'],
         ['carry "ذهب" 3', 'حطّ 3 قطع ذهب — الشريط بيكتب «ذهب (3)»'],
+        ['carry "سيف" keep', 'حطّها وتفضل معاه حتى بعد ما يقفل اللعبة'],
         ['drop "سيف"', 'شيل السيف من الحقيبة'],
         ['drop "ذهب" all', 'فضّي رصة الذهب كلها'],
         ['use "سيف"', 'استخدم حاجة معاك (بتشتغل بس لو هي في الحقيبة)'],

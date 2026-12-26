@@ -425,7 +425,7 @@
             if (!usedOk && this.engine.hint) this.engine.hint('معاكش ' + s.name + ' — لازم تجيبه الأول');
             break;
           }
-          case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name, s.count); break;
+          case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name, s.count, s.keep); break;
           case 'drop': if (this.engine.takeItem) this.engine.takeItem(s.name, s.count); break;
           case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;
           case 'jump': if (this.engine.setJump) this.engine.setJump(this.evalExpr(s.expr)); break;

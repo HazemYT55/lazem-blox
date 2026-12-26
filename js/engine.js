@@ -1399,17 +1399,21 @@
     say: function (text) { if (this.onSay) this.onSay(text); },
 
     /* a tiny inventory: names the player carries, shown in a strip under the game */
-    giveItem: function (name, count) {
+    giveItem: function (name, count, keep, quiet) {
       var n = String(name || '').trim();
       if (!n) return;
       var add = Math.max(1, Math.floor(Number(count) || 1));
       var items = this.state.items || (this.state.items = []);
       var counts = this.state.itemCounts || (this.state.itemCounts = {});
+      if (keep) { this.state.kept = this.state.kept || {}; this.state.kept[n] = true; }
       counts[n] = (counts[n] || 0) + add;
       if (items.indexOf(n) < 0) items.push(n);
+      this.persistItem(n);
       if (this.onItems) this.onItems(this.itemList());
-      if (this.onSound) this.onSound('power');
-      this.emit('itemget', { name: n, count: counts[n], amount: add });
+      if (!quiet) {
+        if (this.onSound) this.onSound('power');
+        this.emit('itemget', { name: n, count: counts[n], amount: add });
+      }
     },
     takeItem: function (name, count) {
       var n = String(name || '').trim();
@@ -1423,6 +1427,7 @@
       if (left > 0) counts[n] = left; else delete counts[n];
       if (left === 0) items.splice(items.indexOf(n), 1);
       this.state.items = items;
+      this.persistItem(n);
       if (this.onItems) this.onItems(this.itemList());
       this.emit('itemlost', { name: n, count: left, amount: take });
     },
@@ -1722,6 +1727,35 @@
       this.emit('save', { key: key, value: value });
       return true;
     },
+    /* a kept item lives on the device, so the bag is still full next time he plays */
+    _bagKey: function (name) { return 'lz.save.' + (this.state.worldName || 'game') + '.bag.' + String(name); },
+    persistItem: function (name) {
+      var n = String(name || '').trim();
+      if (!n || !this.state.kept || !this.state.kept[n]) return;
+      var k = this._bagKey(n), c = this.countItem(n);
+      try {
+        if (c > 0) root.localStorage.setItem(k, String(c));
+        else root.localStorage.removeItem(k);
+      } catch (e) { /* private mode */ }
+    },
+    loadKeptItems: function () {
+      var self = this, prefix = 'lz.save.' + (this.state.worldName || 'game') + '.bag.';
+      this.state.kept = this.state.kept || {};
+      var keys = [];
+      try {
+        for (var i = 0; i < root.localStorage.length; i++) {
+          var k = root.localStorage.key(i);
+          if (k && k.indexOf(prefix) === 0) keys.push(k);
+        }
+      } catch (e) { return; }
+      keys.forEach(function (k) {
+        var nm = k.slice(prefix.length), c = 0;
+        try { c = Math.round(Number(root.localStorage.getItem(k) || 0)) || 0; } catch (e2) { c = 0; }
+        if (!nm || c <= 0) return;
+        self.state.kept[nm] = true;
+        self.giveItem(nm, c, true, true);   /* quiet: no itemget for something he already had */
+      });
+    },
     savedValue: function (key) {
       var k = 'lz.save.' + (this.state.worldName || 'game') + '.' + String(key);
       try { return Math.round(Number(root.localStorage.getItem(k) || 0)) || 0; } catch (e) { return 0; }
@@ -1821,6 +1855,9 @@
       this.player.vel.set(0, 0, 0);
       this.player.mesh.visible = this.state.playerVisible !== false;
       this._pushScore();
+      this.state.items = [];
+      this.state.itemCounts = {};
+      this.loadKeptItems();
       this.emit('start', {});
       this._renderOnce();
       this._last = performance.now();
