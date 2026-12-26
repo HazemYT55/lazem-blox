@@ -237,7 +237,9 @@
     explode: ['explode', 'فجر'],
     combo: ['combo', 'كومبو'],
     save: ['save', 'احفظ'],
+    badges: ['badges', 'شارات'],
     saved: ['saved', 'محفوظ'],
+    badge: ['badge', 'شارة'],
     teleportpart: ['teleportpart', 'انقل_الجزء']
   };
 
@@ -415,6 +417,7 @@
     if (t.type === 'str') { c.next(); return { type: 'str', value: String(t.value) }; }
     if (t.type === 'kw' && t.value === 'score') { c.next(); return { type: 'var', name: 'score' }; }
     if (t.type === 'kw' && t.value === 'combo') { c.next(); return { type: 'var', name: 'combo' }; }
+    if (t.type === 'kw' && t.value === 'badges') { c.next(); return { type: 'var', name: 'badges' }; }
     if (t.type === 'kw' && t.value === 'saved') {
       /* saved "فلوس" — a number this game kept from the last time it was played */
       c.next();
@@ -1057,6 +1060,7 @@
                 var aRaw = String(aTok.value).toLowerCase();
                 var aMap = { health: 'health', 'صحة': 'health', score: 'score', 'نقاط': 'score', 'نتيجة': 'score',
                              combo: 'combo', 'كومبو': 'combo', coins: 'coins', 'كوينز': 'coins',
+                             badges: 'badges', 'شارات': 'badges',
                              timer: 'timer', 'وقت': 'timer', time: 'timer',
                              shield: 'shield', 'درع': 'shield', 'حماية': 'shield' };
                 if (aMap[aRaw]) { c.next(); aVal = aMap[aRaw]; }
@@ -1136,6 +1140,11 @@
           st = { type: 'move', name: mvName, delta: [c.num(), c.num(), c.num()], line: L.no }; break;
         case 'color':
           st = { type: 'setcolor', name: c.str(), color: c.color(), line: L.no }; break;
+        case 'badge': {
+          /* badge "أول كوين" — a one-time award the game keeps on the device */
+          st = { type: 'badge', name: c.str(), line: L.no };
+          break;
+        }
         case 'save': {
           /* save "فلوس" coins — keep a number on the device for the next visit */
           var svKey = c.str();
@@ -1371,6 +1380,8 @@
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
         ['save "فلوس" coins', 'يحفظ رقم على الجهاز — بيفضل موجود لما ترجع تاني'],
+        ['badge "أول كوين"', 'شارة بتتاخد مرة واحدة وبتفضل محفوظة'],
+        ['gui text "شارات" "0" at 7 70 font 14 color #ffd166 auto badges', 'يعرض عدد الشارات اللي اللاعب خدها'],
         ['give coins saved "فلوس"', 'يقرا الرقم المحفوظ ويزوّده على الكوينز'],
         ['score + combo', 'زوّد النقاط بقيمة الكومبو الحالي'],
         ['when "بوس" hp is less than 12 do', 'أول ما دم البوس ينزل تحت 12 — بداية المرحلة التانية'],

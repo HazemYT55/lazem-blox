@@ -196,7 +196,7 @@
     this.state = {
       running: false, won: false, lost: false, score: 0, goal: 0,
       gravity: DEFAULTS.gravity, speed: DEFAULTS.speed, jumpPower: DEFAULTS.jump,
-      cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1
+      cameraMode: DEFAULTS.camera, worldName: '', boostUntil: 0, boostFactor: 1, badges: []
     };
     this.clock = null;
     this.yaw = 0;
@@ -1574,6 +1574,34 @@
       this.state.coins = Math.max(0, (this.state.coins || 0) + d);
       if (this.onCoins) this.onCoins(d);
     },
+    /* a badge: earned once, kept on the device, like a Roblox badge */
+    _badgePrefix: function () { return 'lz.badge.' + (this.state.worldName || 'game') + '.'; },
+    awardBadge: function (name) {
+      var n = String(name || '').slice(0, 40);
+      if (!n) return false;
+      var key = this._badgePrefix() + n;
+      var had = false;
+      try { had = !!root.localStorage.getItem(key); } catch (e) { had = false; }
+      if (had) return false;
+      try { root.localStorage.setItem(key, '1'); } catch (e) { /* private mode */ }
+      this.state.badges = this.state.badges || [];
+      this.state.badges.push(n);
+      if (this.onBadge) this.onBadge(n); else if (this.onSay) this.onSay('شارة جديدة: ' + n);
+      if (this.onSound) this.onSound('sparkle');
+      this.emit('badge', { name: n });
+      return true;
+    },
+    badgeCount: function () {
+      var pre = this._badgePrefix(), n = 0;
+      try {
+        for (var i = 0; i < root.localStorage.length; i++) {
+          var k = root.localStorage.key(i);
+          if (k && k.indexOf(pre) === 0) n++;
+        }
+      } catch (e) { n = (this.state.badges || []).length; }
+      return n;
+    },
+
     /* a number this game keeps on the device, like a small Roblox DataStore */
     saveValue: function (key, value) {
       var k = 'lz.save.' + (this.state.worldName || 'game') + '.' + String(key);

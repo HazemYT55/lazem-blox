@@ -305,6 +305,7 @@
     engine = LZ.Engine.create(els.stage);
     engine.onSay = function (t) { toast(t); log('say: ' + t, 'info'); };
     engine.onHint = function (t) { toast(t, 1400); log('hint: ' + t, 'info'); };
+    engine.onBadge = function (n) { toast('🏅 شارة جديدة: ' + n, 2600); log('badge: ' + n, 'info'); };
     engine.onTitle = function (t) { bigTitle(t); log('title: ' + t, 'info'); };
     engine.onButton = function (label, fn) { addGameButton(label, fn); };
     engine.onSound = function (name) {
@@ -1650,6 +1651,7 @@
                 else if (gg.spec.auto === 'score') { tv = st.score || 0; if (!tmax) tmax = st.goal || 0; }
                 else if (gg.spec.auto === 'combo') { tv = st.combo || 0; }
                 else if (gg.spec.auto === 'coins') { tv = st.coins || 0; }
+                else if (gg.spec.auto === 'badges') { tv = (engine && engine.badgeCount ? engine.badgeCount() : 0); }
                 else if (gg.spec.auto === 'timer') { tv = Math.ceil(st.countdownLeft || 0); }
                 else if (gg.spec.auto === 'part') {
                   var pp = engine.parts && engine.parts[gg.spec.autoPart];
