@@ -862,6 +862,8 @@
         blast: p.blast !== undefined ? Number(p.blast) : 0,
         sight: p.sight !== undefined ? Number(p.sight) : 0,
         hide: !!p.hide,
+        investigate: null,
+        investigateT: 0,
         homePos: p.pos ? new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]) : null,
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
@@ -1380,6 +1382,36 @@
       if (this.onEvent) this.onEvent(name, payload);
     },
     say: function (text) { if (this.onSay) this.onSay(text); },
+
+    /* throw "حجر" at x y z — drop a stone there and pull every guard over to look */
+    throwStone: function (name, pos) {
+      var p = this.player;
+      var tx, ty, tz;
+      if (pos && pos.length >= 3) { tx = Number(pos[0]); ty = Number(pos[1]); tz = Number(pos[2]); }
+      else { tx = p.pos.x + Math.sin(p.facing) * 8; ty = p.pos.y + 1; tz = p.pos.z + Math.cos(p.facing) * 8; }
+      var stone = this._stone;
+      if (!stone) {
+        stone = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9 }));
+        stone.castShadow = true;
+        this.scene.add(stone);
+        this._stone = stone;
+      }
+      stone.position.set(tx, ty, tz);
+      stone.visible = true;
+      this._stoneT = 4;
+      var heard = 0;
+      for (var k in this.parts) {
+        var g = this.parts[k];
+        if (!g || !(g.sight > 0)) continue;
+        if (g.chasing) continue;
+        g.investigate = new THREE.Vector3(tx, ty, tz);
+        g.investigateT = 4.5;
+        heard++;
+        this.emit('noise', { name: g.name, stone: name, x: tx, y: ty, z: tz });
+      }
+      if (this.onSound) this.onSound('pop');
+      return heard;
+    },
 
     /* turn a part to a fixed angle, in degrees */
     rotatePart: function (name, degrees) {
@@ -1968,6 +2000,7 @@
           if (gd2 <= br.sight && !this.playerHidden) {
             if (!br.chasing) {
               br.chasing = true;
+              br.investigate = null;
               if (this.onSound) this.onSound('alarm');
               this.emit('spotted', { name: br.name, distance: Math.round(gd2) });
             }
@@ -2001,7 +2034,22 @@
               br.chasing = false;
             }
           }
-          if (!br.chasing && br.path) {
+          if (!br.chasing && br.investigate) {
+            /* a noise pulled him off the route: walk over and have a look */
+            var inv = br.investigate;
+            var ivx = inv.x - br.pos.x, ivz = inv.z - br.pos.z;
+            var ivd = Math.sqrt(ivx * ivx + ivz * ivz) || 1;
+            if (ivd > 0.5) {
+              var ivs = Math.min(ivd, gspd * dt);
+              br.pos.x += (ivx / ivd) * ivs;
+              br.pos.z += (ivz / ivd) * ivs;
+              br.group.position.copy(br.pos);
+              br.group.rotation.y = Math.atan2(ivx, ivz);
+            }
+            br.investigateT -= dt;
+            if (br.investigateT <= 0) br.investigate = null;
+          }
+          if (!br.chasing && !br.investigate && br.path) {
             /* patrol: walk the route at `pace` until somebody shows up */
             var wpt = br.path[br.pathI % br.path.length];
             var wdx = wpt[0] - br.pos.x, wdy = wpt[1] - br.pos.y, wdz = wpt[2] - br.pos.z;
@@ -2270,6 +2318,7 @@
         this._animateAvatar(dt, moving && p.grounded);
       }
       this._updateWeather(dt);
+      if (this._stone && this._stoneT > 0) { this._stoneT -= dt; if (this._stoneT <= 0) this._stone.visible = false; }
       this._updateCamera(dt);
       if (this.onTick) this.onTick(dt);
     },

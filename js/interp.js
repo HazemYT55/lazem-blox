@@ -122,6 +122,14 @@
         var petName = ev.name;
         this.engine.on('petattack', function (payload) { if (payload && payload.pet === petName) handler(payload); });
       }
+      else if (ev.kind === 'hears') {
+        var hName = ev.name, hStone = ev.stone;
+        this.engine.on('noise', function (payload) {
+          if (!payload || payload.name !== hName) return;
+          if (hStone && payload.stone !== hStone) return;
+          handler(payload);
+        });
+      }
       else if (ev.kind === 'hides') this.engine.on('hides', handler);
       else if (ev.kind === 'unhides') this.engine.on('unhides', handler);
       else if (ev.kind === 'spotted') {
@@ -377,6 +385,7 @@
             break;
           }
           case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
+          case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
           case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;
           case 'jump': if (this.engine.setJump) this.engine.setJump(this.evalExpr(s.expr)); break;
           case 'gravity': if (this.engine.setGravity) this.engine.setGravity(this.evalExpr(s.expr)); break;

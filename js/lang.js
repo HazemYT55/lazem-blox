@@ -236,6 +236,8 @@
     blast: ['blast', 'انفجار'],
     sight: ['sight', 'نظر'],
     hide: ['hide', 'اختباء'],
+    throwstone: ['throw', 'ارمي', 'ارم'],
+    hears: ['hears', 'سمع'],
     hides: ['hides', 'استخبى'],
     unhides: ['unhides', 'بان'],
     spots: ['spots', 'شافك'],
@@ -723,6 +725,10 @@
             } else if (c.kw('bites')) {
               /* when "كلب" bites do — a pet hit an enemy */
               ev = { kind: 'petbite', name: pdName };
+            } else if (c.kw('hears')) {
+              /* when "حارس" hears "حجر" do — a thrown noise pulled this guard away */
+              var stn = c.str();
+              ev = { kind: 'hears', name: pdName, stone: stn };
             } else if (c.kw('spots')) {
               /* when "حارس" spots you do — a guard saw the player */
               c.next();
@@ -1266,6 +1272,13 @@
           st = { type: 'freeze', on: false, line: L.no }; break;
         case 'shake':
           st = { type: 'shake', value: (c.peek() && c.peek().type === 'num') ? c.num() : 1, line: L.no }; break;
+        case 'throwstone': {
+          /* throw "حجر" at 4 1 -10 — a noise that pulls a guard off its route */
+          var thName = c.str();
+          var thPos = null;
+          if (c.kw('at')) { var thX = c.num(), thY = c.num(), thZ = c.num(); thPos = [thX, thY, thZ]; }
+          st = { type: 'throwstone', name: thName, pos: thPos, line: L.no }; break;
+        }
         case 'spark':
           st = { type: 'spark', name: c.str(), line: L.no }; break;
         case 'revive':
@@ -1396,6 +1409,8 @@
         ['part box "شجرة" at 3 1 -4 size 2.5 2.5 2.5 color #2f7d43 zone hide', 'مكان تختبي فيه: الحارس مش بيشوفك وانت جواه'],
         ['when player hides do', 'لما تدخل مكان الاختباء'],
         ['when player unhides do', 'لما تطلع من مكان الاختباء'],
+        ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
+        ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
         ['explode "برميل"', 'فجّر البرميل من الكود (زرار أو مؤقت)'],
         ['combo 2.5', 'يفتح عدّاد الكومبو: كل ضربة في أقل من 2.5 ثانية تزوّد الكومبو'],
         ['save "فلوس" coins', 'يحفظ رقم على الجهاز — بيفضل موجود لما ترجع تاني'],
