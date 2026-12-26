@@ -817,6 +817,7 @@
         keyFor: p.keyFor || '',
         dodge: p.dodge !== undefined ? Number(p.dodge) : 0,
         waves: p.waves !== undefined ? Number(p.waves) : 0,
+        ammoGive: p.ammoGive !== undefined ? Number(p.ammoGive) : 0,
         locked: !!p.locked,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
@@ -2105,6 +2106,23 @@
         var ang = rec.group.rotation.y || 0;
         this.player.pos.x += Math.cos(ang) * rec.belt * 0.035;
         this.player.pos.z -= Math.sin(ang) * rec.belt * 0.035;
+      }
+      if (rec.ammoGive) {
+        /* an ammo box: it tops up the magazine, and stays put if the gun is already full */
+        var magA = this.state.weaponMag || 0;
+        if (!this.state.weapon || !magA) {
+          if (this.onSay) this.onSay('مش محتاج رصاص دلوقتي');
+          return;
+        }
+        if ((this.state.weaponAmmo || 0) < magA) {
+          this.state.weaponAmmo = Math.min(magA, (this.state.weaponAmmo || 0) + rec.ammoGive);
+          this._ammo({ left: this.state.weaponAmmo, mag: magA, reloading: false });
+          if (this.onSound) this.onSound('coin');
+          this.spark(rec.name);
+          if (this.onSay) this.onSay('رصاص +' + rec.ammoGive);
+          this.removePart(rec.name, false);
+        }
+        return;
       }
       if (rec.keyFor) {
         /* a key: it opens every locked door with this name, then it is used up */
