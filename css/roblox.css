@@ -407,6 +407,6 @@
   .b-canvas { max-height: 26vh; }
 }
 
-/* in play mode the message line sits at the bottom of the 3D view, so it never
-   lands on top of the big title */
-body.play-mode .canvas-wrap .toast { top: auto; bottom: 62px; }
+/* in play mode the message line sits low in the 3D view, clear of the big title
+   at the top and clear of the joystick and jump button at the bottom */
+body.play-mode .canvas-wrap .toast { top: auto; bottom: calc(214px + env(safe-area-inset-bottom)); max-width: 64%; }
