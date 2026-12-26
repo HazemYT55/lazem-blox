@@ -1426,6 +1426,14 @@
       if (this.onItems) this.onItems(this.itemList());
       this.emit('itemlost', { name: n, count: left, amount: take });
     },
+    /* use "سيف" — only does anything when the bag actually holds it */
+    useItem: function (name) {
+      var n = String(name || '').trim();
+      if (!n || !this.hasItem(n)) return false;
+      if (this.onSound) this.onSound('power');
+      this.emit('itemuse', { name: n, count: this.countItem(n) });
+      return true;
+    },
     hasItem: function (name, count) {
       var n = String(name || '').trim();
       var counts = this.state.itemCounts || {};

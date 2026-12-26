@@ -136,6 +136,10 @@
           handler(payload);
         });
       }
+      else if (ev.kind === 'uses') {
+        var useName = ev.name;
+        this.engine.on('itemuse', function (payload) { if (payload && payload.name === useName) handler(payload); });
+      }
       else if (ev.kind === 'gets') {
         var getN = ev.name;
         this.engine.on('itemget', function (payload) { if (payload && payload.name === getN) handler(payload); });
@@ -410,6 +414,12 @@
           }
           case 'shake': if (this.engine.shake) this.engine.shake(s.value); break;
           case 'throwstone': if (this.engine.throwStone) this.engine.throwStone(s.name, s.pos); break;
+          case 'useitem': {
+            /* using an item he does not carry says so instead of doing nothing */
+            var usedOk = this.engine.useItem ? this.engine.useItem(s.name) : false;
+            if (!usedOk && this.engine.hint) this.engine.hint('معاكش ' + s.name + ' — لازم تجيبه الأول');
+            break;
+          }
           case 'give': if (this.engine.giveItem) this.engine.giveItem(s.name, s.count); break;
           case 'drop': if (this.engine.takeItem) this.engine.takeItem(s.name, s.count); break;
           case 'speed': if (this.engine.setSpeed) this.engine.setSpeed(this.evalExpr(s.expr)); break;

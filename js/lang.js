@@ -242,6 +242,8 @@
     carry: ['carry', 'حط', 'هات'],
     drop: ['drop', 'شيل'],
     has: ['has', 'معايا'],
+    usekw: ['use', 'استخدم'],
+    uses: ['uses', 'يستخدم'],
     itemcount: ['amount', 'كام', 'كمية'],
     allof: ['all', 'الكل'],
     gets: ['gets', 'خد'],
@@ -508,6 +510,10 @@
           if (c.peek() && c.peek().type === 'num') carN = Math.max(1, Math.floor(c.num()));
           st = { type: 'give', name: carName, count: carN, line: L.no }; break;
         }
+        case 'usekw': {
+          /* use "سيف" — run whatever the game does with that item */
+          st = { type: 'useitem', name: c.str(), line: L.no }; break;
+        }
         case 'drop': {
           /* drop "ذهب" 2 takes two out; drop "ذهب" all empties that stack */
           var drName = c.str(), drN = 1;
@@ -732,6 +738,7 @@
             }
             else if (c.kw('laps')) ev = { kind: 'lap' };
             else if (c.kw('gets')) ev = { kind: 'gets', name: c.str() };
+            else if (c.kw('uses')) ev = { kind: 'uses', name: c.str() };
             else if (c.kw('hides')) ev = { kind: 'hides' };
             else if (c.kw('unhides')) ev = { kind: 'unhides' };
             else if (c.kw('types')) ev = { kind: 'typed', code: c.str() };
@@ -1459,9 +1466,11 @@
         ['carry "ذهب" 3', 'حطّ 3 قطع ذهب — الشريط بيكتب «ذهب (3)»'],
         ['drop "سيف"', 'شيل السيف من الحقيبة'],
         ['drop "ذهب" all', 'فضّي رصة الذهب كلها'],
+        ['use "سيف"', 'استخدم حاجة معاك (بتشتغل بس لو هي في الحقيبة)'],
         ['if has "سيف" then', 'لو اللاعب معاه السيف'],
         ['if has "ذهب" 3 then', 'لو معاه 3 قطع ذهب على الأقل'],
         ['if amount "ذهب" is 3 then', 'لو عدد اللي معاه بالظبط 3'],
+        ['when player uses "سيف" do ... end', 'لما اللاعب يستخدم السيف'],
         ['when player gets "سيف" do', 'لما اللاعب ياخد السيف'],
         ['part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 sight 8 beam', 'حارس بكشاف: بيشوف قدامه بس في المخروط اللي باين'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
