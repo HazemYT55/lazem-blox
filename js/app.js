@@ -740,10 +740,16 @@
     h.className = 'lz-end-title ' + (won ? 'win' : 'lose');
     h.textContent = won ? 'كسبت!' : 'خسرت';
     card.appendChild(h);
-    var c = document.createElement('div');
-    c.className = 'lz-end-coins';
-    c.textContent = 'جمعت ' + earned + ' نقطة في الجولة دي';
-    card.appendChild(c);
+    /* only show a points line when the round actually produced points: a game
+       with no score of its own wins without a "0 نقطة" line under it */
+    var finalScore = (engine && engine.state && engine.state.score > 0) ? engine.state.score : 0;
+    var points = finalScore || earned;
+    if (points > 0) {
+      var c = document.createElement('div');
+      c.className = 'lz-end-coins';
+      c.textContent = 'جمعت ' + points + ' نقطة في الجولة دي';
+      card.appendChild(c);
+    }
     var replay = document.createElement('button');
     replay.className = 'btn';
     replay.textContent = 'العب تاني';
