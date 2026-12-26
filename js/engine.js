@@ -1052,6 +1052,13 @@
     setPartColor: function (name, c) {
       var r = this.parts[name]; if (!r) return;
       r.mat.color = new THREE.Color(c);
+      /* a glowing part gets its light from emissive, so recolour that too or the old
+         glow keeps tinting it (a red boss would still look indigo) */
+      var sp = r.spec || {};
+      if (r.mat.emissive && (sp.neon || sp.glow || sp.partType === 'coin')) {
+        r.mat.emissive = new THREE.Color(c).multiplyScalar(sp.neon ? 1 : 0.22);
+        if ('emissiveIntensity' in r.mat && sp.neon) r.mat.emissiveIntensity = 1;
+      }
     },
 
     /* change one property of a part while the game is running (set "بوس" speed 12) */

@@ -1985,7 +1985,7 @@
         '',
         'gun 1',
         '',
-        'part box "وحش" at 0 1.5 -16 size 3 3 3 color #4f46e5 glow hp 24 follow 6 shoot 4 shootspeed 12 damage 12',
+        'part box "وحش" at 0 1.5 -18 size 2.6 2.6 2.6 color #4f46e5 glow hp 24 follow 10 shoot 4 shootspeed 12 damage 12',
         'part wall "حيطة" at -9 1.5 -14 size 2 3 6 color #2a2f4a',
         'part wall "حيطة2" at 9 1.5 -14 size 2 3 6 color #2a2f4a',
         '',

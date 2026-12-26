@@ -1636,7 +1636,7 @@
             setCounter((engine.state && engine.state.score) || 0);
           }
         }
-        if (spec.auto && kind !== 'bar' && kind !== 'team' && kind !== 'counter' && !autoTick) {
+        if (spec.auto && kind !== 'team' && kind !== 'counter' && !autoTick) {
           autoTick = setInterval(function () {
             if (!engine || !engine.state) return;
             var st = engine.state;
