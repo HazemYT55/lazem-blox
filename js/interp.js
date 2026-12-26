@@ -35,6 +35,7 @@
         else first.push(qs);
       }
       this._baseGui = first.filter(function (x) { return x.type === 'guiblock'; });
+      this.levelCount = 1 + Object.keys(this.levels || {}).length;
       /* sky, ground, speed and the rest belong to the whole game, not one stage */
       this._baseSettings = first.filter(function (x) {
         return ['world', 'sky', 'ground', 'gravity', 'speed', 'jump', 'goal', 'camera'].indexOf(x.type) >= 0;
@@ -47,6 +48,7 @@
       if (this.engine.on) this.engine.on('scorechange', function (n) { selfIn.score = Number(n) || 0; });
       this.engine.begin();
       for (var m = 0; m < topFirst.length; m++) this.exec(topFirst[m]);
+      this.announceLevel(1);
       return { ok: this.errors.length === 0, errors: this.errors, warnings: this.warnings };
     },
 
@@ -149,7 +151,17 @@
       this.engine._pushScore();
       if (this.engine.onItems) this.engine.onItems(this.engine.itemList());
       this.engine.emit('start', { level: next });
+      this.announceLevel(next);
       return true;
+    },
+
+    /* a big banner saying which stage he is on, only when the game has more than one */
+    announceLevel: function (n) {
+      var total = this.levelCount || 1;
+      if (total < 2) return;
+      var text = 'المرحلة ' + n + ' من ' + total;
+      if (this.engine.title) this.engine.title(text);
+      this.engine.emit('levelstart', { level: n, total: total });
     },
 
     bindEvent: function (st) {
@@ -230,6 +242,7 @@
         var healName = ev.name;
         this.engine.on('healed', function (payload) { if (payload && payload.name === healName) handler(payload); });
       }
+      else if (ev.kind === 'levelstart') this.engine.on('levelstart', handler);
       else if (ev.kind === 'partdiesany') this.engine.on('kill', handler);
       else if (ev.kind === 'partdies') {
         var wantName = ev.name;

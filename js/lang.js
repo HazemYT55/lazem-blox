@@ -824,6 +824,11 @@
               ev = { kind: 'partdies', name: pdName };
             }
           }
+          else if (c.kw('levelkw')) {
+            /* when level starts do ... end */
+            c.needKw('starts', 'محتاج "starts": when level starts do');
+            ev = { kind: 'levelstart' };
+          }
           else if (c.kw('anypart')) {
             /* when any part dies do ... end — loot for every enemy, without naming each one */
             c.needKw('part', 'محتاج كلمة part بعد any: when any part dies do');
@@ -1628,6 +1633,7 @@
         ['gui list "متجر" "اختار حاجة" at 8 20 size 50 40 items "سيف 10" "درع 20"', 'قايمة/متجر، كل سطر بيتلمس'],
         ['gui bag "شنطة" at 6 44 size 40 24', 'شنطة بتوري اللي معاك، واللمس بيستخدمه'],
         ['level 2 do ... end', 'مرحلة تانية في نفس اللعبة'],
+        ['when level starts do ... end', 'لما مرحلة تبدأ — عشان تظبط الخبر أو النقاط'],
         ['next level', 'روح للمرحلة اللي بعدها'],
         ['if tapped is "سيف 10" then ... end', 'تقارن اللي اتلمس في القايمة بكلام'],
         ['say tapped / hud score', 'say و hud بيقبلوا متغير كمان'],
