@@ -777,7 +777,7 @@
         'gui text "عنوان" "بوس بمرحلتين" at 8 5 font 16 color #ffffff',
         'gui text "بوس" "البوس" at 6 15 font 12 color #cbd5e1',
         'gui bar "البوس" at 18 15 size 66 5 color #e2504a auto "وحش"',
-        'gui text "مرحلة" "المرحلة 1" at 6 22 font 13 color #ffd166',
+        'gui text "مرحلة" "المرحلة 1" at 6 22 font 13 color #0b1220',
         'gui bar "صحة" at 8 88 size 62 4 color #2fa84f auto health number',
         '',
         'part box "وحش" at 0 1.5 -16 size 3 3 3 color #e2504a glow hp 12 shoot 2.4 shootspeed 13 damage 10',
