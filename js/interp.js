@@ -373,6 +373,7 @@
           case 'move': this.engine.movePartBy(s.name, s.delta); break;
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
           case 'sky': this.engine.setSky(s.color); break;
+          case 'weather': this.engine.setWeather(s.kind); break;
           case 'teleport': this.engine.teleportPlayer(s.pos); break;
           case 'teleportTo': {
             var tpRec = this.engine.parts[s.name];

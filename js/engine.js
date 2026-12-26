@@ -590,6 +590,51 @@
       if (this.sun) this.sun.intensity = lum < 0.35 ? 0.35 : 1.05;
       this.state.skyDark = lum < 0.35;
     },
+    /* rain or snow around the player, or clear to stop it */
+    setWeather: function (kind) {
+      var k = String(kind || 'clear').toLowerCase();
+      this.state.weather = k;
+      if (this.weatherPoints) {
+        this.scene.remove(this.weatherPoints);
+        if (this.weatherPoints.geometry) this.weatherPoints.geometry.dispose();
+        if (this.weatherPoints.material) this.weatherPoints.material.dispose();
+        this.weatherPoints = null;
+      }
+      if (k !== 'rain' && k !== 'snow') return;
+      var n = 240, pos = new Float32Array(n * 3);
+      for (var i = 0; i < n; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 36;
+        pos[i * 3 + 1] = Math.random() * 22;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 36;
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      var mat = new THREE.PointsMaterial({
+        color: k === 'snow' ? 0xffffff : 0xa8d4ff,
+        size: k === 'snow' ? 0.3 : 0.13,
+        transparent: true, opacity: 0.85, depthWrite: false
+      });
+      var pts = new THREE.Points(geo, mat);
+      pts.frustumCulled = false;
+      this.weatherPoints = pts;
+      this.weatherKind = k;
+      this.scene.add(pts);
+    },
+    _updateWeather: function (dt) {
+      var w = this.weatherPoints;
+      if (!w) return;
+      var arr = w.geometry.attributes.position.array;
+      var fall = this.weatherKind === 'snow' ? 3.2 : 19;
+      var sway = this.weatherKind === 'snow' ? 1.1 : 0.25;
+      for (var i = 0; i < arr.length; i += 3) {
+        arr[i + 1] -= fall * dt;
+        arr[i] += Math.sin(this.animTime * 1.7 + i) * sway * dt;
+        if (arr[i + 1] < 0) { arr[i + 1] = 20 + Math.random() * 3; }
+      }
+      w.geometry.attributes.position.needsUpdate = true;
+      var p = this.player.pos;
+      w.position.set(p.x, 0, p.z);
+    },
     setGround: function (size, color) {
       if (this.groundMesh) { this.world.remove(this.groundMesh); this.groundMesh = null; }
       var tex = studTexture(color);
@@ -1971,6 +2016,7 @@
         p.mesh.rotation.y = p.facing;
         this._animateAvatar(dt, moving && p.grounded);
       }
+      this._updateWeather(dt);
       this._updateCamera(dt);
       if (this.onTick) this.onTick(dt);
     },

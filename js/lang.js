@@ -169,6 +169,7 @@
     summon: ['summon', 'استدعي'],
     attack: ['attack', 'يهاجم', 'عض'],
     bites: ['bites', 'بيعض'],
+    weather: ['weather', 'طقس', 'جو'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
     team: ['team', 'فريق'],
@@ -416,6 +417,13 @@
       switch (k) {
         case 'world':
           st = { type: 'world', name: c.str(), line: L.no }; break;
+        case 'weather': {
+          var wTok = c.next();
+          var wKind = wTok ? String(wTok.value).toLowerCase() : 'clear';
+          var wMap = { rain: 'rain', 'مطر': 'rain', snow: 'snow', 'تلج': 'snow', 'ثلج': 'snow',
+                       clear: 'clear', 'صافي': 'clear', none: 'clear' };
+          st = { type: 'weather', kind: wMap[wKind] || 'clear', line: L.no }; break;
+        }
         case 'sky': {
           var skyTok = c.peek();
           if (skyTok && skyTok.type === 'id' && SKIES[skyTok.value.toLowerCase()]) {
@@ -1271,6 +1279,7 @@
         ['when wave starts do', 'لما موجة جديدة تبدأ'],
         ['when wave ends do', 'لما آخر موجة تخلص'],
         ['sky night', 'جوه حدث: السما بتتغيّر وانت بتلعب (ليل / نهار / sunset)'],
+        ['weather rain', 'مطر (أو snow تلج، أو clear يوقّفه)'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],
