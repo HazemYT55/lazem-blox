@@ -811,6 +811,7 @@
         weld: !!p.weld,
         checkpoint: !!p.checkpoint,
         countName: p.countName || '',
+        armor: p.armor !== undefined ? Number(p.armor) : 0,
         lift: p.lift || '',
         shield: p.shield !== undefined ? Number(p.shield) : 0,
         stopAt: p.stopAt !== undefined ? Number(p.stopAt) : 0,
@@ -1215,6 +1216,18 @@
       var r = this.parts[name];
       if (!r) return;
       var d = Number(damage) || 1;
+      if (r.armor > 0) {
+        r.armor = Math.max(0, r.armor - d);
+        if (this.onSound) this.onSound('bounce');
+        if (r.group) r.group.position.y += 0.12;
+        this.emit('armorchange', { name: name, armor: r.armor });
+        if (r.armor === 0) {
+          if (this.onSay) this.onSay('الدرع اتكسر!');
+          if (this.onSound) this.onSound('boom');
+          this.emit('armorbreak', { name: name });
+        }
+        return;
+      }
       r.health = (r.health === undefined ? 3 : r.health) - d;
       if (r.hpBar) r.hpBar.draw(Math.max(0, r.health), r.hp);
       this.emit('hpchange', { name: name, health: r.health, max: r.hp });

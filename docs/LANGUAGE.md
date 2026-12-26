@@ -668,6 +668,19 @@ part box "صندوق خشب" at 3 0.6 -4 size 1.4 1.4 1.4 pattern wood #8b5a2b
 part platform "نجيلة" at -4 0 -6 size 5 0.3 5 pattern grass #2f7d43
 ```
 
+## درع البوس (v15.39)
+
+`armor N` على أي جزء يدّيه درع: أول N ضربة بتكسر الدرع ومش بتنقص صحته، ولما الدرع يخلص بيتنفّذ `when "اسم" armor is broken do ... end` مرة واحدة. مناسب للبوس اللي لازم تكسر درعه الأول.
+
+```
+part box "وحش" at 0 1.5 -14 size 3 3 3 color #4f46e5 armor 5 hp 8
+when "وحش" armor is broken do
+  color "وحش" #e2504a
+  chase "وحش" speed 3
+  shake 1
+end
+```
+
 ## البوس بمرحلتين (v15.38)
 
 `when "اسم البوس" hp is less than N do ... end` بيتنفّذ أول ما صحة الجزء تنزل تحت N، ومرة واحدة بس. بيه بينعمل المرحلة التانية: البوس يجري، يطلّع مساعد، والشاشة تتغيّر. وفيه كمان `hp is more than N`.

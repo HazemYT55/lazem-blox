@@ -133,6 +133,8 @@
     in: ['in', 'في'],
     respawn: ['respawn', 'ارجع'],
     revive: ['revive', 'احيا', 'يرجّع'],
+    armor: ['armor', 'درع_البوس', 'دروع'],
+    broken: ['broken', 'اتكسر', 'مكسور'],
     countkw: ['count', 'عدّ', 'عد'],
     varkw: ['var', 'متغير'],
     kill: ['kill', 'اقتل'],
@@ -521,6 +523,7 @@
               if (part.liftSpeed === undefined) part.liftSpeed = 4;
             }
             else if (c.kw('liftspeed')) part.liftSpeed = c.num();
+            else if (c.kw('armor')) part.armor = c.num();
             else if (c.kw('countkw')) part.countName = c.str();
             else if (c.kw('checkpoint')) { part.checkpoint = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.6; }
             else if (c.kw('path')) {
@@ -543,7 +546,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / path / pace / knock / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -589,7 +592,12 @@
           else if (c.peek() && c.peek().type === 'str') {
             /* when "وحش" dies do   /   when "وحش" hp is less than 6 do */
             var pdName = c.str();
-            if (c.isKw('hp')) {
+            if (c.isKw('armor')) {
+              c.next();
+              c.needKw('is', 'محتاج "is" بعد armor');
+              c.needKw('broken', 'محتاج "broken": when "بوس" armor is broken do');
+              ev = { kind: 'armorbreak', name: pdName };
+            } else if (c.isKw('hp')) {
               c.next();
               c.needKw('is', 'محتاج "is" بعد hp');
               var hpOp = '<';
@@ -1182,6 +1190,8 @@
         ['part ball "قذيفة" at 0 3 -12 size 1 1 1 color #e2504a damage 10 shoot 1.5 shootspeed 12', 'بضرب قذيفة ناحية اللاعب كل 1.5 ثانية (shoot = كل كام ثانية)'],
         ['when "وحش" dies do', 'لما جزء يخلص دمه (boss)'],
         ['when "وحش" hp is less than 6 do', 'لما صحة البوس تنزل تحت 6 (المرحلة التانية)'],
+        ['part box "بوس" at 0 1.5 -14 size 3 3 3 color #4f46e5 armor 5 hp 8', 'درع للبوس: أول 5 ضربات بتكسر الدرع وبعدها الصحة'],
+        ['when "بوس" armor is broken do', 'لما درع البوس يتكسر (مرة واحدة)'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],
