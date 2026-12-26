@@ -175,6 +175,7 @@
     lap: ['lap', 'لفة'],
     laps: ['laps', 'لفات'],
     types: ['types', 'يكتب'],
+    unlockkw: ['unlock', 'افتح_بالمفتاح'],
     owned: ['owned', 'شاريها', 'ملكي'],
     healed: ['healed', 'اتشفي', 'اتعالج'],
     hit: ['hit', 'اضرب'],
@@ -433,6 +434,9 @@
       switch (k) {
         case 'world':
           st = { type: 'world', name: c.str(), line: L.no }; break;
+        case 'unlockkw': {
+          st = { type: 'unlock', name: c.str(), line: L.no }; break;
+        }
         case 'buy': {
           var buyName = c.str();
           var buyCost = 0;
@@ -1314,6 +1318,7 @@
         ['part ring "علامة" at 0 1 -10 size 3 3 3 lap', 'علامة لفة: كل مرة تعدي منها بتتحسب لفة'],
         ['when player laps do', 'لما اللاعب يعدّي علامة لفة'],
         ['when player types "1234" do', 'لما اللاعب يكتب الكود ده في خانة الكتابة'],
+        ['unlock "باب"', 'يفتح باب مقفول من الكود (زي ما المفتاح بيعمل)'],
         ['part ball "درع" at 0 1 -6 size 1.4 1.4 1.4 color #4f46e5 glow shield 8', 'درع 8 ثواني: مفيش ضرر يوصلك'],
         ['part box "عدو" at 0 1 -12 size 1.6 2 1.6 color #e2504a hp 3 stopat 7 shoot 2 damage 10', 'عدو بيقف على بعد 7 ويرمي عليك (مع chase تحت)'],
         ['chase "عدو" speed 4', 'خلي العدو يجري وراك، وهو واقف على بعد stopat'],

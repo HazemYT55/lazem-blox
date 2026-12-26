@@ -72,7 +72,7 @@
                     'win', 'lose', 'restart', 'boost', 'if', 'tween', 'spin', 'respawn', 'checkpoint', 'kill',
                     'health', 'damage', 'coins', 'spares', 'dirt', 'customers', 'customersdone', 'playerVis',
                     'spawn', 'npcwalk', 'patrol', 'chase', 'orbit', 'bob', 'hud', 'countdown', 'setworld',
-                    'let', 'assign', 'freeze', 'shake', 'spark', 'revive', 'fade', 'setlabel', 'teleportpart',
+                    'let', 'assign', 'freeze', 'shake', 'spark', 'revive', 'fade', 'setlabel', 'teleportpart', 'unlock',
                     'ifnear', 'door', 'setspawn', 'teleportTo', 'look', 'guiblock', 'gui', 'flash'].indexOf(st.type) >= 0) {
           top.push(st);
         }
@@ -385,6 +385,7 @@
           case 'setcolor': this.engine.setPartColor(s.name, s.color); break;
           case 'sky': this.engine.setSky(s.color); break;
           case 'weather': this.engine.setWeather(s.kind); break;
+          case 'unlock': this.engine.unlockPart(s.name); break;
           case 'buy': {
             this.owned = this.owned || {};
             var bName = s.name, bCost = Math.max(0, Number(s.cost) || 0);

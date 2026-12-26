@@ -1716,7 +1716,7 @@
         'part coin "كنز" at 0 1 -17 value 1',
         '',
         'when player types "1234" do',
-        '  open "باب" in 0.4 seconds',
+        '  unlock "باب"',
         '  gui set "خبر" text "الكود صح — الباب بيفتح!"',
         '  sound "power"',
         '  flash "لوحة"',
