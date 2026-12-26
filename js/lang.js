@@ -238,6 +238,7 @@
     blast: ['blast', 'انفجار'],
     sight: ['sight', 'نظر'],
     hide: ['hide', 'اختباء'],
+    beam: ['beam', 'كشاف'],
     throwstone: ['throw', 'ارمي', 'ارم'],
     hears: ['hears', 'سمع'],
     hides: ['hides', 'استخبى'],
@@ -593,6 +594,7 @@
             }
             else if (c.kw('opacity')) part.opacity = c.num();
             else if (c.kw('nocollide')) part.nocollide = true;
+            else if (c.kw('beam')) { part.beam = true; }
             else if (c.kw('hide')) { part.hide = true; part.zone = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.55; }
             else if (c.kw('zone')) { part.zone = true; part.nocollide = true; if (part.opacity === undefined) part.opacity = 0.25; }
             else if (c.kw('sound')) part.sound = c.str();
@@ -659,7 +661,7 @@
             else if (c.kw('respawn')) part.respawn = c.num();
             else if (c.kw('rotate')) part.rotate = c.num();
             else if (part.pattern && !part.patternColor && c.peek() && (c.peek().type === 'color' || (c.peek().type === 'id' && COLORS[String(c.peek().value).toLowerCase()]))) part.patternColor = c.color();
-            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / sight / hide / group / speed / gravity / kill / respawn / rotate', L.no);
+            else err('مش فاهم "' + c.peek().value + '" في سطر الجزء. الزيادات: size / color / pattern / spin / bounce / glow / metal / neon / opacity / nocollide / zone / seat / button / portal / sound / talk / light / label / damage / heal / value / pad / belt / hp / spawner / max / follow / weld / checkpoint / lift / liftspeed / shield / shoot / shootspeed / stopat / count / armor / regen / key / locked / lap / dodge / wave / ammo / summon / attack / path / pace / knock / blast / sight / hide / beam / group / speed / gravity / kill / respawn / rotate', L.no);
           }
           st = part; break;
         }
@@ -1420,6 +1422,7 @@
         ['when player hides do', 'لما تدخل مكان الاختباء'],
         ['when player unhides do', 'لما تطلع من مكان الاختباء'],
         ['throw "حجر" at 4 1 -10', 'ارمي حجر في المكان ده: الحارس بيروح يشوف الصوت'],
+        ['part box "حارس" at 0 1 -12 size 1.6 2.2 1.6 sight 8 beam', 'حارس بكشاف: بيشوف قدامه بس في المخروط اللي باين'],
         ['when "حارس" hears "حجر" do', 'لما الحارس يسمع الحجر ويروح يشوف'],
         ['alarm 3', 'الإنذار: 3 مرات يشوفك فيهم الحارس وتخسر'],
         ['gui bar "إنذار" at 8 78 size 62 4 color #e2504a auto alarm number', 'شريط بيوريك الإنذار'],

@@ -862,6 +862,8 @@
         blast: p.blast !== undefined ? Number(p.blast) : 0,
         sight: p.sight !== undefined ? Number(p.sight) : 0,
         hide: !!p.hide,
+        beam: !!p.beam,
+        beamMesh: null,
         investigate: null,
         investigateT: 0,
         homePos: p.pos ? new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]) : null,
@@ -891,6 +893,19 @@
         pathI: 1,
         faller: !!p.faller
       };
+      if (rec.beam) {
+        /* a guard with a torch: the cone on the floor is exactly what he can see */
+        var half = Math.PI / 5;                       /* 36 degrees each side */
+        var fanGeo = new THREE.CircleGeometry(1, 22, Math.PI / 2 - half, half * 2);
+        fanGeo.rotateX(Math.PI / 2);                  /* lay the fan flat, pointing along +z */
+        var cone = new THREE.Mesh(
+          fanGeo,
+          new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+        );
+        cone.renderOrder = 2;
+        rec.beamMesh = cone;
+        group.add(cone);
+      }
       if (p.talk) {
         var bubble = makeTalkBubble(p.talk);
         bubble.position.set(0, size[1] * 0.5 + 1.1, 0);
@@ -2007,7 +2022,19 @@
           var gspd = (br.walkSpeed || 7) + aLvl * 1.5;
           br.sightNow = sightNow;
           br.speedNow = gspd;
-          if (gd2 <= sightNow && !this.playerHidden) {
+          var inView = gd2 <= sightNow;
+          if (inView && br.beam) {
+            /* a torch only lights what is in front of it: 60 degrees wide */
+            var bfx = Math.sin(br.group.rotation.y), bfz = Math.cos(br.group.rotation.y);
+            var bdot = (gdx2 * bfx + gdz2 * bfz) / gd2;
+            inView = bdot >= 0.81;
+          }
+          if (br.beamMesh) {
+            /* the lit fan on the floor is exactly the area he can see */
+            br.beamMesh.scale.set(sightNow, 1, sightNow);
+            br.beamMesh.position.set(0, -br.size[1] * 0.5 + 0.35, 0);
+          }
+          if (inView && !this.playerHidden) {
             if (!br.chasing) {
               br.chasing = true;
               br.investigate = null;
